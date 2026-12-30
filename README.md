@@ -1,25 +1,42 @@
-# Padasalai.Net — redesign (GitHub Pages)
+# Padasalai.Net
 
-Files:
-- `index.html` — the full website (self-contained)
-- `hook-video.html` — the 17-second hook video, embedded in the home hero
-- `.nojekyll` — tells GitHub Pages to serve files as-is
+A static site for GitHub Pages: public library, student login and teacher login, in Tamil and English. No build step.
 
-## Publish
+## Structure
 
-```bash
-git clone https://github.com/KumaravelDeveloper/padasalai-net.git
-cd padasalai-net
-git checkout -b gh-pages
-git rm -rq .
-# copy index.html, hook-video.html, .nojekyll, README.md from this folder here
-git add -A
-git commit -m "Padasalai redesign"
-git push -u origin gh-pages
-```
+| Path | What it holds |
+| --- | --- |
+| `index.html` | Page shell |
+| `assets/js/data.js` | Every class, subject and link. **Edit this to add or fix a link** |
+| `assets/js/auth.js` | Accounts: log in, register, reset, log out |
+| `assets/js/store.js` | Saved links, planner and class lists for each account |
+| `assets/js/ui.js` | Language switch, icons, brand mark, link rows |
+| `assets/js/views-public.js` | Home, textbooks, materials, papers, exams, teachers, contact |
+| `assets/js/views-auth.js` | Log in, create account, reset password |
+| `assets/js/views-portal.js` | Student and teacher dashboards |
+| `assets/js/app.js` | Addresses, header, footer, events |
+| `assets/css/site.css` | All styles |
+| `hook-video.html` | The 17-second video, loaded when someone presses play |
 
-Then on GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `gh-pages` / `(root)` → Save.**
+## Addresses
 
-Live in ~1 minute at: https://kumaraveldeveloper.github.io/padasalai-net/
+`#home` `#textbooks-10` `#materials-12` `#papers-11` `#competitive` `#teachers` `#contact`
+`#login-student` `#login-teacher` `#register-student` `#register-teacher` `#reset-student`
+`#student` `#student-planner` `#student-saved` `#student-profile`
+`#teacher` `#teacher-planner` `#teacher-lists` `#teacher-saved` `#teacher-profile`
 
-To publish from `main` instead, copy the files into the repo root on `main` (this replaces the old `index.html`), push, and pick `main` / `(root)` in Settings → Pages.
+## Before real users log in
+
+GitHub Pages cannot check passwords, so `auth.js` keeps accounts **in the visitor's own browser**. The screens all work, but this is a preview, not security: accounts do not follow a person to another device, and passwords cannot be reset.
+
+To go live, connect an accounts service (for example Firebase or Supabase):
+
+1. In `auth.js`, replace `signIn`, `register`, `requestReset`, `current`, `update`, `remove` and `signOut` with calls to the service, returning the same shapes. `current` and `update` are used synchronously, so keep a cached copy of the signed-in profile.
+2. Set `DEVICE_ONLY` to `false`. This removes the preview note and the demo buttons.
+3. In `store.js`, save to the service instead of `localStorage`.
+4. Verify teachers on the server before giving them anything students should not see. Today anyone can choose "Teacher".
+5. Most students are under 18: get advice on parental consent under India's DPDP Act before collecting their details.
+
+## Try it locally
+
+Open `index.html`, or run `python3 -m http.server` in this folder.
