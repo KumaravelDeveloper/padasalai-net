@@ -11,6 +11,7 @@
     competitive: ['Competitive exams', 'போட்டித் தேர்வுகள்'], teachers: ['Teachers', 'ஆசிரியர்கள்'], contact: ['Contact', 'தொடர்பு'], login: ['Log in', 'உள்நுழைக'], register: ['Create account', 'கணக்கை உருவாக்கு'],
     reset: ['Reset password', 'கடவுச்சொல் மீட்டமை'], student: ['Student dashboard', 'மாணவர் பலகை'], teacher: ['Teacher dashboard', 'ஆசிரியர் பலகை']
   };
+  App.TITLES = TITLES;
   const NAV = ['textbooks', 'materials', 'papers', 'competitive', 'teachers'];
   const ROLES = ['student', 'teacher'], AUTH = ['login', 'register', 'reset'];
   const parse = () => { const h = location.hash.slice(1), i = h.indexOf('-'); return i < 0 ? [h || 'home', ''] : [h.slice(0, i), h.slice(i + 1)]; };
@@ -36,6 +37,16 @@
     return [page, ''];
   }
 
+  // Everyone who is logged in gets the app frame, on library pages too. The home page stays public.
+  const inApp = page => !!App.user && page !== 'home';
+  function frame(page, arg) {
+    const on = inApp(page), now = ROLES.includes(page) && arg ? page + '-' + arg : page;
+    document.body.classList.toggle('app', on);
+    if (on) document.body.dataset.role = App.user.role; else delete document.body.dataset.role;
+    $('side').hidden = $('bnav').hidden = !on;
+    $('side').innerHTML = on ? Shell.side(now) : ''; $('bnav').innerHTML = on ? Shell.bottom(now) : '';
+    App.now = now;
+  }
   function header(page) {
     const u = App.user;
     const links = NAV.map(k => `<a href="#${k}"${k === page ? ' aria-current="page"' : ''}>${T(TITLES[k])}</a>`).join('');
@@ -45,10 +56,11 @@
       <div class="bar-r">${Views.clock()}<button class="btn line sm" data-act="lang" lang="${UI.lang === 'ta' ? 'en' : 'ta'}">${UI.lang === 'ta' ? 'EN' : 'தமிழ்'}</button><a class="btn line sm lib" href="#home">${L('Free library', 'இலவச நூலகம்')}</a></div></div>`;
       return tick();
     }
+    if (inApp(page)) { $('header').innerHTML = Shell.top(); return; }
     $('header').innerHTML = `<div class="wrap bar"><a class="brand" href="#home" aria-label="Padasalai.Net"><img src="assets/img/logo.png" alt="" width="44" height="44"><span><b>PADASALAI</b><small>.NET · பாடசாலை</small></span></a>
       <nav class="nav" aria-label="${L('Main', 'முதன்மை')}">${links}</nav>
-      <div class="bar-r"><button class="btn line sm" data-act="lang" lang="${UI.lang === 'ta' ? 'en' : 'ta'}">${UI.lang === 'ta' ? 'EN' : 'தமிழ்'}</button>${account}<button class="iconbtn burger" data-act="menu" aria-expanded="${menu}" aria-controls="drawer" aria-label="${L('Menu', 'பட்டி')}">${icon(menu ? 'x' : 'menu')}</button></div></div>
-      <nav class="drawer" id="drawer"${menu ? '' : ' hidden'}>${links}<a href="#contact">${T(TITLES.contact)}</a>${u ? `<button data-act="logout">${L('Log out', 'வெளியேறு')}</button>` : ''}</nav>`;
+      <div class="bar-r">${Shell.themeBtn('iconbtn wide-only')}<button class="btn line sm" data-act="lang" lang="${UI.lang === 'ta' ? 'en' : 'ta'}">${UI.lang === 'ta' ? 'EN' : 'தமிழ்'}</button>${account}<button class="iconbtn burger" data-act="menu" aria-expanded="${menu}" aria-controls="drawer" aria-label="${L('Menu', 'பட்டி')}">${icon(menu ? 'x' : 'menu')}</button></div></div>
+      <nav class="drawer" id="drawer"${menu ? '' : ' hidden'}>${links}<a href="#contact">${T(TITLES.contact)}</a><button data-act="theme">${UI.dark ? L('Light colours', 'வெளிர் நிறம்') : L('Dark colours', 'அடர் நிறம்')}</button>${u ? `<button data-act="logout">${L('Log out', 'வெளியேறு')}</button>` : ''}</nav>`;
   }
   function footer() {
     $('footer').innerHTML = `<div class="wrap foot"><div><b class="foot-b">PADASALAI.NET</b><p>${L('Free study materials, question papers and answer keys for Classes 1 to 12.', '1–12 வகுப்புகளுக்கான இலவசக் கற்றல் வளங்கள், வினாத்தாள்கள், விடைக்குறிப்புகள்.')}</p></div>
@@ -70,7 +82,7 @@
     document.documentElement.lang = UI.lang;
     document.title = page === 'home' ? L('Padasalai.Net: study materials and question papers, Classes 1–12', 'பாடசாலை.நெட்: கற்றல் வளங்கள், வினாத்தாள்கள்') : `${T(TITLES[page])} · Padasalai.Net`;
     document.body.dataset.page = page; document.body.classList.toggle('is-auth', AUTH.includes(page));
-    header(page); footer();
+    frame(page, arg); header(page); footer();
     $('main').innerHTML = Views[page](arg);
     if ($('rules')) checkRules();
     if (!moved || (AUTH.includes(page) && AUTH.includes(lastPage))) restore(keep);
@@ -79,6 +91,8 @@
     for (const t of document.querySelectorAll('.tabs [aria-current]')) { const w = t.parentElement; w.scrollLeft = t.offsetLeft - w.offsetLeft - 40; }
     if (moved) { const same = lastPage === page && !ROLES.includes(page); if (!same) scrollTo(0, 0); const h = $('main').querySelector('h1'); if (h && lastPage) h.focus({ preventScroll: true }); }
     lastPage = page;
+    if (moved && App.focus) { const f = $(App.focus); App.focus = null; if (f) f.focus(); }
+    if (ROLES.includes(page)) App.planDate = null;
   }
 
   function checkRules() {
@@ -107,7 +121,7 @@
   const redraw = () => { const y = scrollY; render(false); scrollTo(0, y); };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enter = async u => { const g = document.querySelector('.go'); if (g) { g.classList.add('done'); await new Promise(r => setTimeout(r, calm ? 0 : 450)); } App.user = u; if (u.cls) App.cls = u.cls; const n = App.next; App.next = null; go(n && n.split('-')[0] === u.role ? n : u.role); };
-  function logout() { Auth.signOut(); App.user = null; App.next = null; toast(L('You are logged out', 'வெளியேறிவிட்டீர்கள்')); go('home'); }
+  function logout() { closeAll(); Auth.signOut(); App.user = null; App.next = null; toast(L('You are logged out', 'வெளியேறிவிட்டீர்கள்')); go('home'); }
   const BAD_ID = () => L('Enter an email address or a 10-digit mobile number.', 'மின்னஞ்சல் அல்லது 10 இலக்கக் கைபேசி எண்ணை உள்ளிடவும்.');
 
   function readProfile(role) {
@@ -165,7 +179,23 @@
     subjects() { const s = [...document.querySelectorAll('[name=sub]:checked')].map(x => x.value); Store.change(App.user, d => { d.subjects = s; }); toast(L('Subjects saved', 'பாடங்கள் சேமிக்கப்பட்டன')); }
   };
 
+  // Little menus in the top bar.
+  function closePops(back) { document.querySelectorAll('.pop:not([hidden])').forEach(p => { p.hidden = true; const b = document.querySelector(`[data-for="${p.id}"]`); b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); }); }
+  const closeAll = () => { closePops(); ['cmd', 'sheet'].forEach(d => $(d).open && $(d).close()); };
+  function pick(step) {
+    const l = [...$('cmd-list').querySelectorAll('[role=option]')]; if (!l.length) return;
+    const i = l.findIndex(x => x.getAttribute('aria-selected') === 'true'), n = (i + step + l.length) % l.length;
+    l[i].setAttribute('aria-selected', 'false'); l[n].setAttribute('aria-selected', 'true'); l[n].scrollIntoView({ block: 'nearest' }); $('cmd-q').setAttribute('aria-activedescendant', l[n].id);
+  }
+  const showFound = () => { $('cmd-list').innerHTML = Shell.found($('cmd-q').value); $('cmd-list').scrollTop = 0; if ($('co-0')) $('cmd-q').setAttribute('aria-activedescendant', 'co-0'); else $('cmd-q').removeAttribute('aria-activedescendant'); };
+
   const ACTS = {
+    pop(b) { const p = $(b.dataset.for), open = p.hidden; closePops(); p.hidden = !open; b.setAttribute('aria-expanded', open); },
+    find() { closeAll(); $('cmd').innerHTML = Shell.cmd(); $('cmd').showModal(); $('cmd-q').focus(); showFound(); },
+    more() { $('sheet').innerHTML = Shell.sheet(App.now); $('sheet').showModal(); },
+    close() { closeAll(); },
+    theme() { UI.dark = !UI.dark; closeAll(); redraw(); },
+    'plan-on'(b) { App.planDate = b.dataset.date; App.focus = 'p-title'; go(App.user.role + '-planner'); },
     menu() { menu = !menu; header(lastPage); document.querySelector('.burger').focus(); },
     lang() { UI.lang = UI.lang === 'ta' ? 'en' : 'ta'; redraw(); },
     logout, video() { $('video').innerHTML = `<iframe src="hook-video.html" title="${L('Padasalai in 17 seconds', 'பாடசாலை 17 வினாடிகளில்')}"></iframe>`; },
@@ -200,6 +230,8 @@
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-open]');
     if (o && App.user) Store.change(App.user, d => { d.recent = [o.dataset.open, ...d.recent.filter(x => x !== o.dataset.open)].slice(0, 12); });
+    if (!e.target.closest('.pop-w') || e.target.closest('.pop a')) closePops();
+    if (e.target.id === 'cmd' || e.target.id === 'sheet' || e.target.closest('dialog a')) closeAll();
     const b = e.target.closest('[data-act]'); if (b && ACTS[b.dataset.act]) return ACTS[b.dataset.act](b);
     if (menu && e.target.closest('.drawer a')) { menu = false; header(lastPage); }
   });
@@ -211,11 +243,18 @@
   document.addEventListener('input', e => {
     if ($('rules') && ['f-pass', 'f-again', 'f-login'].includes(e.target.id)) checkRules();
     const m = $(e.target.id + '-m'); if (m && m.textContent) { m.textContent = ''; e.target.removeAttribute('aria-invalid'); }
+    if (e.target.id === 'cmd-q') showFound();
     if (e.target.id === 'q') $('results').innerHTML = Views.results(e.target.value); });
   document.addEventListener('change', e => { const a = e.target.dataset.actChange; if (a === 'cls') syncStream(); if (a === 'list-cls') $('l-items').innerHTML = Views.listItems(e.target.value); });
   document.addEventListener('keyup', e => { const c = $('caps'); if (c && /^f-(pass|again)$/.test(e.target.id) && e.getModifierState) c.hidden = !e.getModifierState('CapsLock'); });
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (menu) ACTS.menu(); const r = $('results'); if (r) r.innerHTML = ''; });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k' && !AUTH.includes(lastPage)) { e.preventDefault(); return $('cmd').open ? closeAll() : ACTS.find(); }
+    if (e.target.id !== 'cmd-q' || e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pick(e.key === 'ArrowDown' ? 1 : -1); }
+    if (e.key === 'Enter') { e.preventDefault(); const o = $('cmd-list').querySelector('[aria-selected=true]'); if (o) o.click(); }
+  });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; closePops(true); if (menu) ACTS.menu(); const r = $('results'); if (r) r.innerHTML = ''; });
   $('skip').addEventListener('click', e => { e.preventDefault(); $('main').querySelector('h1').focus(); });
-  addEventListener('hashchange', () => { menu = false; render(true); });
+  addEventListener('hashchange', () => { menu = false; closeAll(); render(true); });
   render(true);
 })();

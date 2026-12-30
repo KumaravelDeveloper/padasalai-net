@@ -14,6 +14,7 @@ A static site for GitHub Pages: public library, student login and teacher login,
 | `assets/js/views-public.js` | Home, textbooks, materials, papers, exams, teachers, contact |
 | `assets/js/views-auth.js` | Log in, create account, reset password, the night-sky scene and password rules |
 | `assets/js/views-portal.js` | Student and teacher dashboards |
+| `assets/js/shell.js` | The frame after login: side menu, top bar, phone bar, reminders, Ctrl K search |
 | `assets/js/app.js` | Addresses, header, footer, events |
 | `assets/css/site.css` | All styles |
 | `hook-video.html` | The 17-second video, loaded when someone presses play |
@@ -24,6 +25,8 @@ A static site for GitHub Pages: public library, student login and teacher login,
 `#login-student` `#login-teacher` `#register-student` `#register-teacher` `#reset-student`
 `#student` `#student-planner` `#student-saved` `#student-profile`
 `#teacher` `#teacher-planner` `#teacher-lists` `#teacher-saved` `#teacher-profile`
+
+Anyone logged in sees every page except `#home` inside the app frame. Dark colours are a choice kept in the browser (`padasalai.theme`).
 
 ## Before real users log in
 

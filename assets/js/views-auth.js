@@ -23,6 +23,8 @@
     <g fill="#05130b"><path d="M0 862Q400 832 800 852T1600 846V900H0z"/><g transform="translate(204 428) scale(.5)"><path d="M972 786L1006 752H1396L1430 786z"/><path d="M990 784H1412V860H990z"/><path d="M1170 752V716L1201 694 1232 716V752z"/><path d="M1199 640h3v60h-3z"/></g>${palm(662, 860, 0.62)}${palm(1500, 860, 1.15)}${palm(96, 862, 0.9)}</g>
     <g transform="translate(204 428) scale(.5)"><path fill="#ff8a33" d="M1202 642l30 8-30 9z"/><g fill="#ffc46b">${windows}<path d="M1192 722h18v18h-18z"/></g></g></svg></div>`;
 
+  V.sky = sky;
+
   /* ---------- greeting and clock (app.js keeps them ticking) ---------- */
   V.greeting = () => { const h = new Date().getHours(); return h < 12 ? L('Good morning', 'காலை வணக்கம்') : h < 16 ? L('Good afternoon', 'மதிய வணக்கம்') : L('Good evening', 'மாலை வணக்கம்'); };
   V.today = () => new Date().toLocaleDateString(UI.lang === 'ta' ? 'ta-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

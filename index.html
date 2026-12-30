@@ -7,13 +7,18 @@
 <meta name="description" content="Free textbooks, study materials and question papers with answer keys for Tamil Nadu Classes 1 to 12, with student and teacher logins.">
 <meta name="theme-color" content="#1b5e20">
 <link rel="icon" href="assets/img/logo.png">
+<script>try { if (localStorage.getItem('padasalai.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <a id="skip" class="skip" href="#home">Skip to content</a>
+<aside id="side" hidden></aside>
 <header id="header"></header>
 <main id="main"><noscript><p style="padding:24px">Padasalai.Net needs JavaScript. You can also visit <a href="https://www.padasalai.net/">padasalai.net</a>.</p></noscript></main>
 <footer id="footer"></footer>
+<nav id="bnav" aria-label="Quick menu" hidden></nav>
+<dialog id="sheet" aria-label="All pages"></dialog>
+<dialog id="cmd" aria-label="Search"></dialog>
 <div id="toast" role="status"></div>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/auth.js"></script>
@@ -22,6 +27,7 @@
 <script src="assets/js/views-public.js"></script>
 <script src="assets/js/views-auth.js"></script>
 <script src="assets/js/views-portal.js"></script>
+<script src="assets/js/shell.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>
