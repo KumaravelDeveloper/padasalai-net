@@ -1,7 +1,7 @@
-/* What a signed-in person keeps: saved links, recently opened, planner items, class lists. */
+/* What a signed-in person keeps: saved links, recently opened, planner items, class lists, coins and character, Plus. */
 (function () {
   const key = u => 'padasalai.data.' + u.id;
-  const empty = () => ({ saved: [], recent: [], plan: [], lists: [], subjects: null });
+  const empty = () => ({ saved: [], recent: [], plan: [], lists: [], subjects: null, game: null, plus: null });
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -19,6 +19,7 @@
       ];
       d.saved = ['mat-11-physics', 'paper-11-quarterly-2026', 'practical-11'];
       d.recent = ['paper-11-half-2026', 'mat-11-chemistry'];
+      d.game = { coins: 130, owned: [], wear: { outfit: 'tee', hair: 'curly' }, stars: { 'hs-physics:mix': 2 } };
     } else {
       d.plan = [
         { id: uid(), kind: 'lesson', cls: '10', subject: 'Mathematics', title: 'Trigonometry, heights and distances', date: inDays(1) },

@@ -83,6 +83,7 @@
       ${block(L(`${c.short[0]} question papers`, `${c.short[1]} வினாத்தாள்கள்`), rows(papers), `<a href="#papers-${k}">${L('All papers', 'அனைத்தும்')}</a>`)}
       ${recent.length ? block(L('Recently opened', 'சமீபத்தில் திறந்தவை'), rows(recent)) : ''}
       </div><div>
+      ${block(L('Game corner', 'விளையாட்டு மூலை'), `<div class="g-mini">${Char.svg(Game.wear())}<div>${Game.purse(Game.coins()).replace(' id="g-purse"', '')}<p>${L('Win coins for new clothes and hats.', 'புதிய உடைகளுக்கும் தொப்பிகளுக்கும் நாணயங்களை வெல்லுங்கள்.')}</p><a class="btn" href="#games">${icon('game')}${L('Play', 'விளையாடு')}</a></div></div>`, `<a href="#games-character">${L('My character', 'என் கதாபாத்திரம்')}</a>`)}
       ${block(L('Up next', 'அடுத்து'), open.length ? planList(open.slice(0, 4)) : empty(L('Nothing planned yet.', 'இன்னும் திட்டமிடவில்லை.')), `<a href="#student-planner">${L('Planner', 'திட்டம்')}</a>`)}
       ${progress(d, L('Progress by subject', 'பாடவாரி முன்னேற்றம்'))}
       ${block(L('This year’s exams', 'இந்த ஆண்டுத் தேர்வுகள்'), rows(PD.LATEST))}

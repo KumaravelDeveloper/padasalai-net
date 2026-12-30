@@ -3,7 +3,8 @@
 (function () {
   const { L, T, esc, icon, when, daysTo } = UI;
   const title = k => T(App.TITLES[k]);
-  const initial = u => esc([...u.name.trim()][0] || '?').toUpperCase();
+  // The face of the character once someone has designed one, their initial until then.
+  const initial = u => (Object.keys((Store.get(u).game || {}).wear || {}).length ? Char.svg(Game.wear(), 'head') : esc([...u.name.trim()][0] || '?').toUpperCase());
   const roleName = u => (u.role === 'student' ? L('Student', 'மாணவர்') : L('Teacher', 'ஆசிரியர்'));
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -12,6 +13,7 @@
     const u = App.user, menu = Views.menu(u.role).map(([k, t, i]) => [u.role + (k ? '-' + k : ''), t, i]);
     return [
       [L('My desk', 'என் மேசை'), menu.slice(0, -1)],
+      [L('Play', 'விளையாட்டு'), [['games', title('games'), 'game'], ['games-character', L('My character', 'என் கதாபாத்திரம்'), 'shirt'], ['plus', title('plus'), 'star']]],
       [L('Library', 'நூலகம்'), [['textbooks', 'book'], ['materials', 'note'], ['papers', 'paper'], ['competitive', 'trophy'], ...(u.role === 'teacher' ? [['teachers', 'kit', L('Teaching kit', 'கற்பித்தல் வளங்கள்')]] : [])].map(([k, i, t]) => [k, t || title(k), i])],
       [L('Account', 'கணக்கு'), [menu[menu.length - 1], ['contact', title('contact'), 'mail']]]
     ];
@@ -32,7 +34,7 @@
     const bell = n ? L(`Reminders: ${n} due`, `நினைவூட்டல்கள்: ${n}`) : L('Reminders: none due', 'நினைவூட்டல்கள் இல்லை');
     return `<div class="tb">${brand()}
       <button class="find" data-act="find">${icon('search')}<span>${L('Search papers, notes and pages', 'வினாத்தாள், குறிப்பு, பக்கம் தேடுக')}</span><kbd>${mac ? '⌘' : 'Ctrl'} K</kbd></button>
-      <div class="bar-r"><button class="iconbtn find-s" data-act="find" aria-label="${L('Search', 'தேடு')}">${icon('search')}</button>${langBtn()}${themeBtn('iconbtn wide-only')}
+      <div class="bar-r"><button class="iconbtn find-s" data-act="find" aria-label="${L('Search', 'தேடு')}">${icon('search')}</button><a class="coin-link wide-only" href="#games">${Game.purse(Game.coins()).replace(' id="g-purse"', '')}</a>${langBtn()}${themeBtn('iconbtn wide-only')}
       <div class="pop-w"><button class="iconbtn" data-act="pop" data-for="pop-bell" aria-expanded="false" aria-controls="pop-bell" aria-label="${bell}">${icon('bell')}${n ? `<b class="badge-n">${n}</b>` : ''}</button>
         <div class="pop" id="pop-bell" hidden><h2>${L('Reminders', 'நினைவூட்டல்கள்')}</h2>${n ? `<ul>${d.slice(0, 5).map(p => `<li><b>${esc(p.title)}</b><small>${esc(Views.subjectName(p))}</small><time class="${daysTo(p.date) < 0 ? 'late' : ''}">${when(p.date)}</time></li>`).join('')}</ul>` : `<p>${L('Nothing due today or tomorrow.', 'இன்றும் நாளையும் எதுவும் இல்லை.')}</p>`}<a href="#${u.role}-planner">${L('Open planner', 'திட்டத்தைத் திற')}</a></div></div>
       <div class="pop-w"><button class="ava" data-act="pop" data-for="pop-me" aria-expanded="false" aria-controls="pop-me" aria-label="${L('Account menu', 'கணக்குப் பட்டி')}">${initial(u)}</button>
@@ -42,7 +44,7 @@
 
   function bottom(now) {
     const r = App.user.role;
-    const l = [[r, L('Home', 'முகப்பு'), 'home'], [r + '-planner', L('Planner', 'திட்டம்'), 'cal'], r === 'teacher' ? ['teacher-lists', L('Lists', 'பட்டியல்'), 'list'] : ['papers', L('Papers', 'வினாத்தாள்'), 'paper'], [r + '-saved', L('Saved', 'சேமிப்பு'), 'save']];
+    const l = [[r, L('Home', 'முகப்பு'), 'home'], [r + '-planner', L('Planner', 'திட்டம்'), 'cal'], r === 'teacher' ? ['teacher-lists', L('Lists', 'பட்டியல்'), 'list'] : ['papers', L('Papers', 'தாள்கள்'), 'paper'], r === 'teacher' ? [r + '-saved', L('Saved', 'சேமிப்பு'), 'save'] : ['games', L('Games', 'கேம்ஸ்'), 'game']];
     return l.map(([h, t, i]) => `<a href="#${h}"${here(h, now)}>${icon(i)}<span>${t}</span></a>`).join('') + `<button data-act="more" aria-haspopup="dialog"${l.some(x => x[0] === now) ? '' : ' class="on"'}>${icon('grid')}<span>${L('More', 'மேலும்')}</span></button>`;
   }
   const sheet = now => `<div class="sheet-h"><span class="ava">${initial(App.user)}</span><h2>${esc(App.user.name)}<small>${roleName(App.user)}</small></h2><button class="iconbtn" data-act="close" aria-label="${L('Close', 'மூடு')}">${icon('x')}</button></div>
@@ -52,7 +54,7 @@
   /* ---------- Ctrl K: pages first, then every link in the library ---------- */
   const cmd = () => `<div class="cmd-in">${icon('search')}<input id="cmd-q" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" aria-label="${L('Search papers, notes and pages', 'வினாத்தாள், குறிப்பு, பக்கம் தேடுக')}" placeholder="${L('Try “10th quarterly”', '“10ஆம் காலாண்டு” எனத் தேடுக')}"><button class="chipbtn" data-act="close">${L('Close', 'மூடு')}</button></div><div id="cmd-list" role="listbox" aria-label="${L('Results', 'முடிவுகள்')}"></div>`;
   function found(q) {
-    const pages = App.user ? groups().flatMap(g => g[1]) : [['textbooks', 'book'], ['materials', 'note'], ['papers', 'paper'], ['competitive', 'trophy'], ['teachers', 'kit'], ['contact', 'mail']].map(([k, i]) => [k, title(k), i]).concat([['login-student', L('Student login', 'மாணவர் உள்நுழைவு'), 'user'], ['login-teacher', L('Teacher login', 'ஆசிரியர் உள்நுழைவு'), 'user']]);
+    const pages = App.user ? groups().flatMap(g => g[1]) : [['textbooks', 'book'], ['materials', 'note'], ['papers', 'paper'], ['competitive', 'trophy'], ['games', 'game'], ['plus', 'star'], ['teachers', 'kit'], ['contact', 'mail']].map(([k, i]) => [k, title(k), i]).concat([['login-student', L('Student login', 'மாணவர் உள்நுழைவு'), 'user'], ['login-teacher', L('Teacher login', 'ஆசிரியர் உள்நுழைவு'), 'user']]);
     const s = q.trim().toLowerCase(), p = pages.filter(x => x[1].toLowerCase().includes(s)), r = PD.search(q, 10, App.user); let n = 0;
     const opt = (href, i, t, note, more = '') => `<a role="option" tabindex="-1" id="co-${n}" aria-selected="${!n++}" href="${esc(href)}"${more}>${i}<span><b>${esc(t)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span></a>`;
     const out = (p.length ? `<p>${L('Pages', 'பக்கங்கள்')}</p>` + p.map(([h, t, i]) => opt('#' + h, `<span class="tile">${icon(i)}</span>`, t)).join('') : '') +

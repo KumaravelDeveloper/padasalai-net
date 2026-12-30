@@ -34,6 +34,8 @@
       <ul class="classes">${PD.CLASSES.map(c => `<li><b>${c.num}</b><span class="c-name">${T(c.name)}<small>${esc(T(c.level))}</small></span>
         <span class="c-links"><a href="#textbooks-${c.id}">${L('Textbooks', 'பாடநூல்கள்')}</a><a href="#materials-${c.id}">${L('Materials', 'வளங்கள்')}</a><a href="#papers-${c.id}">${L('Papers', 'வினாத்தாள்கள்')}</a></span></li>`).join('')}</ul>
     </section>
+    <section class="wrap sec"><div class="stage hero-g band">${Game.scene}${Game.school}<div class="hero-t"><h2>${L('Game corner', 'விளையாட்டு மூலை')}</h2><p>${L('Answer questions, walk to school, collect coins and design your own character. Every class, no login needed.', 'வினாக்களுக்கு விடையளித்து பள்ளிக்கு நடங்கள், நாணயங்களைச் சேகரியுங்கள், உங்கள் கதாபாத்திரத்தை வடிவமையுங்கள். உள்நுழைவு தேவையில்லை.')}</p><div class="acts"><a class="btn" href="#games">${icon('game')}${L('Play now', 'இப்போது விளையாடு')}</a></div></div>
+      <div class="walker two-w">${Char.svg({ outfit: 'pavadai', hair: 'plaits', skin: 1, hand: 'book' })}${Char.svg({ outfit: 'hero', hair: 'spiky', skin: 3 })}</div></div></section>
     <section class="pale"><div class="wrap sec two">
       <div><h2>${L('This year’s exams', 'இந்த ஆண்டுத் தேர்வுகள்')}</h2><p class="lead">${L('Papers, syllabus and time tables for every class.', 'அனைத்து வகுப்புகளுக்கும் வினாத்தாள், பாடத்திட்டம், கால அட்டவணை.')}</p></div>
       ${rows(PD.LATEST)}</div></section>

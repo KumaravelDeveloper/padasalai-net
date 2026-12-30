@@ -1,11 +1,11 @@
-/* Log in, create account and forgot password: a night-sky page with one card and two roles. */
+/* Log in, create account and forgot password: a light green morning with one card and two roles. */
 (function () {
   const { L, T, esc, icon, options, classOptions } = UI;
   const V = window.Views;
   const isS = r => r === 'student';
   const word = r => (isS(r) ? L('Student', 'மாணவர்') : L('Teacher', 'ஆசிரியர்'));
 
-  /* ---------- sky: stars, the Padasalai mark as a constellation, hills and a school ---------- */
+  /* ---------- the Padasalai mark drawn as dots and lines, over clouds, hills and a school ---------- */
   const arc = (cx, cy, r, a, b, n) => Array.from({ length: n }, (_, i) => { const t = (a + ((b - a) * i) / (n - 1)) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
   const f = n => n.toFixed(1);
   const link = p => `<polyline points="${p.map(q => q.map(f).join()).join(' ')}"/>`;
@@ -14,14 +14,14 @@
   const constellation = `<svg class="stars-mark" viewBox="20 20 290 380" aria-hidden="true">
     ${group('c-teacher', [[...arc(160, 212, 78, 180, 0, 9), [238, 172], [238, 138]], [[160, 290], [160, 335], [160, 385]], arc(160, 200, 40, 0, 360, 9)], 3.2)}
     ${group('c-student', [arc(238, 82, 54, 180, 0, 7), arc(238, 68, 26, 0, 360, 8)], 2.8)}</svg>`;
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const field = Array.from({ length: 110 }, (_, i) => `<circle class="${i % 5 ? '' : 'tw t' + (i % 4)}" cx="${f(rnd() * 1600)}" cy="${f(rnd() * 640)}" r="${f(0.6 + rnd() * 1.3)}"/>`).join('');
+  const cloud = (x, y, k) => `<g class="cloud"><path transform="translate(${x} ${y}) scale(${k})" d="M0 40a26 26 0 0 1 8-51 38 38 0 0 1 72-9 30 30 0 0 1 46 26 18 18 0 0 1-2 34z"/></g>`;
   const palm = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-4 0C-2-60 4-110 14-150l7 2C12-108 6-60 5 0z"/>${[-160, -125, -90, -50, -15, 20, 200].map(a => `<path transform="translate(17 -150) rotate(${a})" d="M0 0Q34-22 74 4 36-6 0 5z"/>`).join('')}</g>`;
   const windows = Array.from({ length: 9 }, (_, i) => `<rect x="${1010 + i * 44}" y="794" width="20" height="26"/>`).join('');
-  const sky = `<div class="sky" aria-hidden="true"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><g fill="#fff">${field}</g>
-    <path fill="#0c2a1a" d="M0 760Q200 660 430 730T860 700T1260 720T1600 670V900H0z"/><path fill="#092014" d="M0 820Q260 740 560 800T1100 790T1600 780V900H0z"/>
-    <g fill="#05130b"><path d="M0 862Q400 832 800 852T1600 846V900H0z"/><g transform="translate(204 428) scale(.5)"><path d="M972 786L1006 752H1396L1430 786z"/><path d="M990 784H1412V860H990z"/><path d="M1170 752V716L1201 694 1232 716V752z"/><path d="M1199 640h3v60h-3z"/></g>${palm(662, 860, 0.62)}${palm(1500, 860, 1.15)}${palm(96, 862, 0.9)}</g>
-    <g transform="translate(204 428) scale(.5)"><path fill="#ff8a33" d="M1202 642l30 8-30 9z"/><g fill="#ffc46b">${windows}<path d="M1192 722h18v18h-18z"/></g></g></svg></div>`;
+  const sky = `<div class="sky" aria-hidden="true"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><circle cx="1330" cy="180" r="62" fill="var(--sky-s)"/>
+    <g fill="var(--sky-w)">${cloud(180, 170, 1.3)}${cloud(1120, 120, 1)}${cloud(720, 250, 0.9)}${cloud(1400, 420, 1.2)}</g>
+    <path fill="var(--sky-1)" d="M0 760Q200 660 430 730T860 700T1260 720T1600 670V900H0z"/><path fill="var(--sky-2)" d="M0 820Q260 740 560 800T1100 790T1600 780V900H0z"/><path fill="var(--sky-3)" d="M0 862Q400 832 800 852T1600 846V900H0z"/>
+    <g fill="var(--sky-t)">${palm(662, 860, 0.62)}${palm(1500, 860, 1.15)}${palm(96, 862, 0.9)}</g>
+    <g transform="translate(204 428) scale(.5)"><path fill="var(--sky-r)" d="M972 786L1006 752H1396L1430 786zM1166 756V716L1201 690 1236 716V756z"/><path fill="var(--sky-b)" d="M990 784H1412V860H990zM1176 758V722L1201 704 1226 722V758z"/><path fill="var(--sky-t)" d="M1199 640h3v60h-3z"/><path fill="#ff8a33" d="M1202 642l30 8-30 9z"/><g fill="var(--sky-o)">${windows}<path d="M1192 726h18v18h-18z"/></g></g></svg></div>`;
 
   V.sky = sky;
 

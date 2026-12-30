@@ -9,10 +9,11 @@
   const TITLES = {
     home: ['Padasalai.Net', 'பாடசாலை.நெட்'], textbooks: ['Textbooks', 'பாடநூல்கள்'], materials: ['Study materials', 'கற்றல் வளங்கள்'], papers: ['Question papers', 'வினாத்தாள்கள்'],
     competitive: ['Competitive exams', 'போட்டித் தேர்வுகள்'], teachers: ['Teachers', 'ஆசிரியர்கள்'], contact: ['Contact', 'தொடர்பு'], login: ['Log in', 'உள்நுழைக'], register: ['Create account', 'கணக்கை உருவாக்கு'],
+    games: ['Game corner', 'விளையாட்டு மூலை'], plus: ['Padasalai Plus', 'பாடசாலை பிளஸ்'],
     reset: ['Reset password', 'கடவுச்சொல் மீட்டமை'], student: ['Student dashboard', 'மாணவர் பலகை'], teacher: ['Teacher dashboard', 'ஆசிரியர் பலகை']
   };
   App.TITLES = TITLES;
-  const NAV = ['textbooks', 'materials', 'papers', 'competitive', 'teachers'];
+  const NAV = ['textbooks', 'materials', 'papers', 'competitive', 'games', 'teachers'];
   const forMe = k => k !== 'teachers' || !App.user || App.user.role !== 'student'; // teacher pages stay out of a student login
   const ROLES = ['student', 'teacher'], AUTH = ['login', 'register', 'reset'];
   const parse = () => { const h = location.hash.slice(1), i = h.indexOf('-'); return i < 0 ? [h || 'home', ''] : [h.slice(0, i), h.slice(i + 1)]; };
@@ -27,6 +28,12 @@
       return [page, App.cls];
     }
     if (page === 'teachers' && !forMe(page)) { history.replaceState(null, '', '#student'); return ['student', '']; }
+    if (page === 'games') return [page, (arg === 'play' && Game.now) || arg === 'character' ? arg : ''];
+    if (page === 'plus') {
+      if (!Pay.plan(arg)) return [page, ''];
+      if (!App.user) { App.next = page + '-' + arg; history.replaceState(null, '', '#login-student'); return ['login', 'student']; }
+      return [page, arg];
+    }
     if (AUTH.includes(page)) {
       if (App.user) { const r = App.user.role; history.replaceState(null, '', '#' + r); return [r, '']; }
       return [page, ROLES.includes(arg) ? arg : 'student'];
@@ -42,7 +49,7 @@
   // Everyone who is logged in gets the app frame, on library pages too. The home page stays public.
   const inApp = page => !!App.user && page !== 'home';
   function frame(page, arg) {
-    const on = inApp(page), now = ROLES.includes(page) && arg ? page + '-' + arg : page;
+    const on = inApp(page), now = (ROLES.includes(page) && arg) || arg === 'character' ? page + '-' + arg : page;
     document.body.classList.toggle('app', on);
     if (on) document.body.dataset.role = App.user.role; else delete document.body.dataset.role;
     $('side').hidden = $('bnav').hidden = !on;
@@ -66,7 +73,7 @@
   }
   function footer() {
     $('footer').innerHTML = `<div class="wrap foot"><div><b class="foot-b">PADASALAI.NET</b><p>${L('Free study materials, question papers and answer keys for Classes 1 to 12.', '1–12 வகுப்புகளுக்கான இலவசக் கற்றல் வளங்கள், வினாத்தாள்கள், விடைக்குறிப்புகள்.')}</p></div>
-      <nav aria-label="${L('Footer', 'அடிப்பகுதி')}">${[...NAV.filter(forMe), 'contact'].map(k => `<a href="#${k}">${T(TITLES[k])}</a>`).join('')}</nav>
+      <nav aria-label="${L('Footer', 'அடிப்பகுதி')}">${[...NAV.filter(forMe), 'plus', 'contact'].map(k => `<a href="#${k}">${T(TITLES[k])}</a>`).join('')}</nav>
       <nav aria-label="${L('Log in', 'உள்நுழைக')}">${App.user ? `<a href="#${App.user.role}">${T(TITLES[App.user.role])}</a>` : `<a href="#login-student">${L('Student login', 'மாணவர் உள்நுழைவு')}</a><a href="#login-teacher">${L('Teacher login', 'ஆசிரியர் உள்நுழைவு')}</a>`}</nav>
       <nav aria-label="${L('Follow', 'பின்தொடர்க')}">${[['Telegram', 'https://t.me/Padasalai_official'], ['WhatsApp', 'https://whatsapp.com/channel/0029VaAqUqk9Bb672tBn033m'], ['YouTube', 'https://www.youtube.com/@Padasalai-net'], ['Facebook', 'https://www.facebook.com/padasalai.net'], ['Instagram', 'https://www.instagram.com/padasalainet/'], ['X', 'https://x.com/PadasalaiNet']].map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</nav></div>
       <p class="wrap legal">© 2026 Padasalai.Net. ${L('For educational use.', 'கல்விப் பயன்பாட்டிற்கு.')}</p>`;
@@ -85,13 +92,13 @@
     document.title = page === 'home' ? L('Padasalai.Net: study materials and question papers, Classes 1–12', 'பாடசாலை.நெட்: கற்றல் வளங்கள், வினாத்தாள்கள்') : `${T(TITLES[page])} · Padasalai.Net`;
     document.body.dataset.page = page; document.body.classList.toggle('is-auth', AUTH.includes(page));
     frame(page, arg); header(page); footer();
-    $('main').innerHTML = Views[page](arg);
+    $('main').innerHTML = Views[page](arg); Pay.after();
     if ($('rules')) checkRules();
     if (!moved || (AUTH.includes(page) && AUTH.includes(lastPage))) restore(keep);
     if ($('rules')) checkRules();
     tick();
     for (const t of document.querySelectorAll('.tabs [aria-current]')) { const w = t.parentElement; w.scrollLeft = t.offsetLeft - w.offsetLeft - 40; }
-    if (moved) { const same = lastPage === page && !ROLES.includes(page); if (!same) scrollTo(0, 0); const h = $('main').querySelector('h1'); if (h && lastPage) h.focus({ preventScroll: true }); }
+    if (moved) { const same = lastPage === page && !ROLES.includes(page) && !['games', 'plus'].includes(page); if (!same) scrollTo(0, 0); const h = $('main').querySelector('h1'); if (h && lastPage) h.focus({ preventScroll: true }); }
     lastPage = page;
     if (moved && App.focus) { const f = $(App.focus); App.focus = null; if (f) f.focus(); }
     if (ROLES.includes(page)) App.planDate = null;
@@ -120,10 +127,11 @@
   function fail(msg, focusId) {
     document.querySelectorAll('#main .fmsg').forEach(x => { x.textContent = ''; }); const f = focusId && $(focusId), own = f && $(focusId + '-m'), e = own || $('err');
     $('err').hidden = true; e.innerHTML = msg; e.hidden = false; document.querySelectorAll('#main [aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); } }
+  Object.assign(App, { go, toast, fail, redraw: () => redraw() });
   const redraw = () => { const y = scrollY; render(false); scrollTo(0, y); };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const enter = async u => { const g = document.querySelector('.go'); if (g) { g.classList.add('done'); await new Promise(r => setTimeout(r, calm ? 0 : 450)); } App.user = u; if (u.cls) App.cls = u.cls; const n = App.next; App.next = null; go(n && n.split('-')[0] === u.role ? n : u.role); };
-  function logout() { closeAll(); Auth.signOut(); App.user = null; App.next = null; toast(L('You are logged out', 'வெளியேறிவிட்டீர்கள்')); go('home'); }
+  const enter = async u => { const g = document.querySelector('.go'); if (g) { g.classList.add('done'); await new Promise(r => setTimeout(r, calm ? 0 : 450)); } App.user = u; Game.adopt(); if (u.cls) App.cls = u.cls; const n = App.next; App.next = null; const at = n && n.split('-')[0]; go(n && (at === u.role || !ROLES.includes(at)) ? n : u.role); };
+  function logout() { closeAll(); Auth.signOut(); App.user = null; App.next = null; Game.reset(); toast(L('You are logged out', 'வெளியேறிவிட்டீர்கள்')); go('home'); }
   const BAD_ID = () => L('Enter an email address or a 10-digit mobile number.', 'மின்னஞ்சல் அல்லது 10 இலக்கக் கைபேசி எண்ணை உள்ளிடவும்.');
 
   function readProfile(role) {
@@ -217,10 +225,11 @@
     },
     delete(b) {
       if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = L('Press again to delete everything', 'அனைத்தையும் நீக்க மீண்டும் அழுத்தவும்'); setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = L('Delete account', 'கணக்கை நீக்கு'); } }, 5000); return; }
-      Auth.remove(); App.user = null; toast(L('Account deleted', 'கணக்கு நீக்கப்பட்டது')); go('home');
+      Auth.remove(); App.user = null; Game.reset(); toast(L('Account deleted', 'கணக்கு நீக்கப்பட்டது')); go('home');
     },
     undo() { if (undo) { undo(); undo = null; $('toast').classList.remove('on'); redraw(); } }
   };
+  Object.assign(ACTS, Game.ACTS, Pay.ACTS); Object.assign(FORMS, Game.FORMS, Pay.FORMS);
   let undo = null;
   function undoable(field, id) {
     const before = Store.get(App.user)[field];
