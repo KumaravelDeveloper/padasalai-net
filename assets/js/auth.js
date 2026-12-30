@@ -10,6 +10,7 @@
 (function () {
   const DEVICE_ONLY = true;
   const ACC = 'padasalai.accounts', SES = 'padasalai.session';
+  const WEEK = 7 * 864e5; // how long "keep me signed in" lasts
   const enc = new TextEncoder();
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   const read = (s, k, d) => { try { return JSON.parse(s.getItem(k)) || d; } catch (e) { return d; } };
@@ -58,8 +59,8 @@
       this.start(id, false);
       return { ok: true, user: pub(all[id]) };
     },
-    start(id, remember) { this.signOut(); write(remember ? localStorage : sessionStorage, SES, id); },
-    current() { const id = read(sessionStorage, SES, null) || read(localStorage, SES, null); return pub(id && accounts()[id]); },
+    start(id, remember) { this.signOut(); write(remember ? localStorage : sessionStorage, SES, { id, until: remember ? Date.now() + WEEK : null }); },
+    current() { const s = read(sessionStorage, SES, null) || read(localStorage, SES, null); if (!s || !s.id || (s.until && s.until < Date.now())) return null; return pub(accounts()[s.id]); },
     update(patch) {
       const u = this.current(), all = accounts();
       if (!u) return null;

@@ -12,7 +12,7 @@ A static site for GitHub Pages: public library, student login and teacher login,
 | `assets/js/store.js` | Saved links, planner and class lists for each account |
 | `assets/js/ui.js` | Language switch, icons, brand mark, link rows |
 | `assets/js/views-public.js` | Home, textbooks, materials, papers, exams, teachers, contact |
-| `assets/js/views-auth.js` | Log in, create account, reset password |
+| `assets/js/views-auth.js` | Log in, create account, reset password, the night-sky scene and password rules |
 | `assets/js/views-portal.js` | Student and teacher dashboards |
 | `assets/js/app.js` | Addresses, header, footer, events |
 | `assets/css/site.css` | All styles |

@@ -40,6 +40,11 @@
     const u = App.user;
     const links = NAV.map(k => `<a href="#${k}"${k === page ? ' aria-current="page"' : ''}>${T(TITLES[k])}</a>`).join('');
     const account = u ? `<a class="btn sm" href="#${u.role}">${esc(u.name.split(' ')[0])}</a><button class="btn line sm out" data-act="logout">${L('Log out', 'வெளியேறு')}</button>` : `<a class="btn sm" href="#login-${page === 'teachers' ? 'teacher' : 'student'}">${L('Log in', 'உள்நுழைக')}</a>`;
+    if (AUTH.includes(page)) {
+      $('header').innerHTML = `<div class="wrap bar"><a class="brand" href="#home" aria-label="Padasalai.Net"><img src="assets/img/logo.png" alt="" width="44" height="44"><span><b>PADASALAI</b><small>.NET · பாடசாலை</small></span></a>
+      <div class="bar-r">${Views.clock()}<button class="btn line sm" data-act="lang" lang="${UI.lang === 'ta' ? 'en' : 'ta'}">${UI.lang === 'ta' ? 'EN' : 'தமிழ்'}</button><a class="btn line sm lib" href="#home">${L('Free library', 'இலவச நூலகம்')}</a></div></div>`;
+      return tick();
+    }
     $('header').innerHTML = `<div class="wrap bar"><a class="brand" href="#home" aria-label="Padasalai.Net"><img src="assets/img/logo.png" alt="" width="44" height="44"><span><b>PADASALAI</b><small>.NET · பாடசாலை</small></span></a>
       <nav class="nav" aria-label="${L('Main', 'முதன்மை')}">${links}</nav>
       <div class="bar-r"><button class="btn line sm" data-act="lang" lang="${UI.lang === 'ta' ? 'en' : 'ta'}">${UI.lang === 'ta' ? 'EN' : 'தமிழ்'}</button>${account}<button class="iconbtn burger" data-act="menu" aria-expanded="${menu}" aria-controls="drawer" aria-label="${L('Menu', 'பட்டி')}">${icon(menu ? 'x' : 'menu')}</button></div></div>
@@ -64,20 +69,44 @@
     if (!AUTH.includes(page)) App.next = null;
     document.documentElement.lang = UI.lang;
     document.title = page === 'home' ? L('Padasalai.Net: study materials and question papers, Classes 1–12', 'பாடசாலை.நெட்: கற்றல் வளங்கள், வினாத்தாள்கள்') : `${T(TITLES[page])} · Padasalai.Net`;
+    document.body.dataset.page = page; document.body.classList.toggle('is-auth', AUTH.includes(page));
     header(page); footer();
     $('main').innerHTML = Views[page](arg);
-    document.body.dataset.page = page;
+    if ($('rules')) checkRules();
     if (!moved || (AUTH.includes(page) && AUTH.includes(lastPage))) restore(keep);
+    if ($('rules')) checkRules();
+    tick();
     for (const t of document.querySelectorAll('.tabs [aria-current]')) { const w = t.parentElement; w.scrollLeft = t.offsetLeft - w.offsetLeft - 40; }
     if (moved) { const same = lastPage === page && !ROLES.includes(page); if (!same) scrollTo(0, 0); const h = $('main').querySelector('h1'); if (h && lastPage) h.focus({ preventScroll: true }); }
     lastPage = page;
   }
 
+  function checkRules() {
+    const p = $('f-pass').value, r = Views.rules(p, $('f-again').value, $('f-login').value);
+    $('rules').innerHTML = Views.rulesHtml(r); $('strength').dataset.n = p ? Math.min(4, r.slice(0, 3).filter(x => x[2]).length + (p.length >= 12 ? 1 : 0)) : 0;
+  }
+  // Clock, greeting and rotating line on the login pages.
+  let beat = 0;
+  function tick() {
+    if (!$('ck-t')) return;
+    const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60, turn = (id, a) => $(id).setAttribute('transform', `rotate(${a} 50 50)`);
+    turn('ck-h', (d.getHours() % 12) * 30 + m / 2); turn('ck-m', m * 6); turn('ck-s', s * 6);
+    $('ck-t').textContent = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    if ($('au-greet')) { $('au-greet').textContent = Views.greeting(); $('au-date').textContent = Views.today(); }
+  }
+  setInterval(() => {
+    tick(); if (calm || ++beat % 5) return;
+    const t = [...document.querySelectorAll('.hi-tag span')], i = t.findIndex(x => x.classList.contains('on')); if (t.length) { t[i].classList.remove('on'); t[(i + 1) % t.length].classList.add('on'); }
+  }, 1000);
+
   let toastT;
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
-  function fail(msg, focusId) { const e = $('err'); e.innerHTML = msg; e.hidden = false; const f = focusId && $(focusId); document.querySelectorAll('#main [aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); } }
+  function fail(msg, focusId) {
+    document.querySelectorAll('#main .fmsg').forEach(x => { x.textContent = ''; }); const f = focusId && $(focusId), own = f && $(focusId + '-m'), e = own || $('err');
+    $('err').hidden = true; e.innerHTML = msg; e.hidden = false; document.querySelectorAll('#main [aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); } }
   const redraw = () => { const y = scrollY; render(false); scrollTo(0, y); };
-  const enter = u => { App.user = u; if (u.cls) App.cls = u.cls; const n = App.next; App.next = null; go(n && n.split('-')[0] === u.role ? n : u.role); };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const enter = async u => { const g = document.querySelector('.go'); if (g) { g.classList.add('done'); await new Promise(r => setTimeout(r, calm ? 0 : 450)); } App.user = u; if (u.cls) App.cls = u.cls; const n = App.next; App.next = null; go(n && n.split('-')[0] === u.role ? n : u.role); };
   function logout() { Auth.signOut(); App.user = null; App.next = null; toast(L('You are logged out', 'வெளியேறிவிட்டீர்கள்')); go('home'); }
   const BAD_ID = () => L('Enter an email address or a 10-digit mobile number.', 'மின்னஞ்சல் அல்லது 10 இலக்கக் கைபேசி எண்ணை உள்ளிடவும்.');
 
@@ -102,7 +131,8 @@
       if (!name) return fail(L('Enter your name.', 'பெயரை உள்ளிடவும்.'), 'f-name');
       if (!Auth.normalise(login)) return fail(BAD_ID(), 'f-login');
       if (role === 'teacher' && !p.classes.length) return fail(L('Choose at least one class you teach.', 'கற்பிக்கும் ஒரு வகுப்பையாவது தேர்ந்தெடுக்கவும்.'), 'fc-12');
-      if (password.length < 8) return fail(L('Use a password of at least 8 characters.', 'குறைந்தது 8 எழுத்துகள் கொண்ட கடவுச்சொல் தேவை.'), 'f-pass');
+      const miss = Views.rules(password, $('f-again').value, login).find(r => !r[2]);
+      if (miss) return fail(L('Still needed: ', 'இன்னும் தேவை: ') + miss[1], miss[0] === 'same' ? 'f-again' : 'f-pass');
       const r = await Auth.register({ role, name, login, password, remember: $('f-stay').checked, ...p });
       if (r.ok) return enter(r.user);
       fail(r.code === 'exists' ? L(`An account already uses that. <a href="#login-${role}">Log in instead</a>`, `இந்த விவரத்தில் கணக்கு உள்ளது. <a href="#login-${role}">உள்நுழைக</a>`) : L('This browser is blocking storage, so the account could not be saved.', 'உலாவி சேமிப்பைத் தடுப்பதால் கணக்கைச் சேமிக்க முடியவில்லை.'));
@@ -139,7 +169,7 @@
     menu() { menu = !menu; header(lastPage); document.querySelector('.burger').focus(); },
     lang() { UI.lang = UI.lang === 'ta' ? 'en' : 'ta'; redraw(); },
     logout, video() { $('video').innerHTML = `<iframe src="hook-video.html" title="${L('Padasalai in 17 seconds', 'பாடசாலை 17 வினாடிகளில்')}"></iframe>`; },
-    peek(b) { const i = $('f-pass'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); i.focus(); },
+    peek(b) { const i = $(b.dataset.for), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); i.focus(); },
     async demo(b) { const r = await Auth.demo(b.dataset.role); if (r.ok) enter(r.user); else fail(L('This browser is blocking storage.', 'உலாவி சேமிப்பைத் தடுக்கிறது.')); },
     save(b) {
       if (!App.user) { toast(L('Log in to save links', 'இணைப்புகளைச் சேமிக்க உள்நுழைக')); return $('toast').insertAdjacentHTML('beforeend', `<a href="#login-student">${L('Log in', 'உள்நுழைக')}</a>`); }
@@ -175,12 +205,15 @@
   });
   document.addEventListener('submit', async e => {
     const f = e.target.closest('[data-form]'); if (!f) return;
-    e.preventDefault(); const b = f.querySelector('.btn'); b.disabled = true;
-    try { await FORMS[f.dataset.form](f); } finally { b.disabled = false; }
+    e.preventDefault(); const b = f.querySelector('.go, .btn'); if (b.disabled) return; b.disabled = true; b.classList.add('busy');
+    try { await FORMS[f.dataset.form](f); } finally { b.disabled = false; b.classList.remove('busy'); }
   });
-  document.addEventListener('input', e => { if (e.target.id === 'q') $('results').innerHTML = Views.results(e.target.value); });
+  document.addEventListener('input', e => {
+    if ($('rules') && ['f-pass', 'f-again', 'f-login'].includes(e.target.id)) checkRules();
+    const m = $(e.target.id + '-m'); if (m && m.textContent) { m.textContent = ''; e.target.removeAttribute('aria-invalid'); }
+    if (e.target.id === 'q') $('results').innerHTML = Views.results(e.target.value); });
   document.addEventListener('change', e => { const a = e.target.dataset.actChange; if (a === 'cls') syncStream(); if (a === 'list-cls') $('l-items').innerHTML = Views.listItems(e.target.value); });
-  document.addEventListener('keyup', e => { const c = $('caps'); if (c && e.target.id === 'f-pass' && e.getModifierState) c.hidden = !e.getModifierState('CapsLock'); });
+  document.addEventListener('keyup', e => { const c = $('caps'); if (c && /^f-(pass|again)$/.test(e.target.id) && e.getModifierState) c.hidden = !e.getModifierState('CapsLock'); });
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (menu) ACTS.menu(); const r = $('results'); if (r) r.innerHTML = ''; });
   $('skip').addEventListener('click', e => { e.preventDefault(); $('main').querySelector('h1').focus(); });
   addEventListener('hashchange', () => { menu = false; render(true); });
