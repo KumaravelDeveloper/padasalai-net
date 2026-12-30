@@ -3,13 +3,14 @@
   const { L, T, esc, icon, mark, row, rows } = UI;
   const V = (window.Views = {});
   const cur = () => App.cls;
+  const isStudent = () => !!App.user && App.user.role === 'student';
 
   const pageHead = (title, sub, tabs) => `<section class="head"><div class="wrap head-in"><h1 tabindex="-1">${title}</h1><p>${sub}</p></div>${tabs || ''}</section>`;
   const classTabs = page => `<nav class="tabs" aria-label="${L('Class', 'வகுப்பு')}"><div class="wrap">${PD.CLASSES.map(c =>
     `<a href="#${page}-${c.id}"${c.id === cur() ? ' aria-current="true"' : ''}>${T(c.name)}</a>`).join('')}</div></nav>`;
 
   V.results = q => {
-    const list = PD.search(q);
+    const list = PD.search(q, 12, App.user);
     if (q.trim().length < 2) return '';
     return list.length ? `<div class="results">${rows(list)}</div>`
       : `<div class="results"><p>${L('No matches. Try a subject, class or year, such as “10th Maths”.', 'பொருத்தம் இல்லை. பாடம், வகுப்பு அல்லது ஆண்டைத் தேடவும்.')}</p></div>`;
@@ -41,7 +42,7 @@
       <div class="video" id="video"><button data-act="video">${mark()}<span>${icon('play')}${L('Watch Padasalai in 17 seconds', 'பாடசாலை 17 வினாடிகளில்')}</span></button></div>
     </div></section>
     <section class="wrap sec halves">
-      <div><h2>${L('For teachers', 'ஆசிரியர்களுக்கு')}</h2>${rows(PD.TEACH.slice(0, 4))}<a class="more" href="#teachers">${L('All teacher resources', 'அனைத்து ஆசிரியர் வளங்கள்')}</a></div>
+      ${isStudent() ? '' : `<div><h2>${L('For teachers', 'ஆசிரியர்களுக்கு')}</h2>${rows(PD.TEACH.slice(0, 4))}<a class="more" href="#teachers">${L('All teacher resources', 'அனைத்து ஆசிரியர் வளங்கள்')}</a></div>`}
       <div><h2>${L('Competitive exams', 'போட்டித் தேர்வுகள்')}</h2>${rows(PD.COMP.slice(0, 4))}<a class="more" href="#competitive">${L('All competitive exams', 'அனைத்துப் போட்டித் தேர்வுகள்')}</a></div>
     </section>`;
 
@@ -84,8 +85,23 @@
       `<section class="wrap sec two tight"><div><h2>${is11 ? L('Mid-term and monthly', 'இடைப்பருவம் & மாதாந்திரம்') : T(c.name)}</h2>${is11 ? '' : `<p class="lead">${L('The year-by-year archive covers 11th Standard only for now.', 'ஆண்டுவாரித் தொகுப்பு தற்போது 11ஆம் வகுப்புக்கு மட்டும்.')} <a href="#papers-11">${L('See the 11th archive', '11ஆம் வகுப்புத் தொகுப்பு')}</a></p>`}</div>${rows(list)}</section>`;
   };
 
-  V.competitive = () => pageHead(L('Competitive exams', 'போட்டித் தேர்வுகள்'), L('Entrance, scholarship and recruitment exam materials.', 'நுழைவு, உதவித்தொகை, பணியமர்வுத் தேர்வு வளங்கள்.')) +
-    ['student', 'teacher'].map(a => `<section class="wrap sec two tight"><h2>${a === 'student' ? L('For students', 'மாணவர்களுக்கு') : L('For teachers', 'ஆசிரியர்களுக்கு')}</h2>${rows(PD.COMP.filter(r => r.audience === a))}</section>`).join('');
+  // One exam: what it is, how to apply, the official pages and our own materials.
+  const ext = (cls, url, text, more = '') => `<a class="btn sm ${cls}" href="${esc(url)}" target="_blank" rel="noopener"${more}>${text}${icon('arrow')}</a>`;
+  function exam(r) {
+    const mine = isStudent() && r.classes.includes(App.user.cls), name = T(r.title), about = t => ` aria-label="${esc(name + ': ' + t)}"`;
+    const site = L('Official website', 'அதிகாரப்பூர்வ இணையதளம்'), mat = L('Study materials', 'கற்றல் வளங்கள்');
+    const who = r.classes.map(c => T(PD.cls(c).short)).join(', ');
+    return `<li class="exam"><div class="exam-h">${UI.tile(r)}<div><h3>${esc(name)}${who ? ` <span class="for${mine ? ' on' : ''}">${mine ? L('For your class', 'உங்கள் வகுப்புக்கு') : who}</span>` : ''}</h3><p>${esc(T(r.note))}</p></div>${UI.saveBtn(r)}</div>
+      ${r.news && UI.daysTo(r.news[2]) >= 0 ? `<p class="news">${T(r.news)}</p>` : ''}<p class="how">${T(r.how)}</p>
+      <div class="acts">${r.apply ? ext('', r.apply[0], L(r.apply[1], r.apply[2]), about(L(r.apply[1], r.apply[2]))) : ''}${ext('line', r.site, site, about(site))}${ext('line', r.url, mat, ` data-open="${r.id}"${about(mat)}`)}</div></li>`;
+  }
+  V.competitive = () => {
+    const role = App.user && App.user.role, own = r => (isStudent() && r.classes.includes(App.user.cls) ? 0 : 1);
+    const part = (a, title) => `<section class="wrap sec tight">${title ? `<h2>${title}</h2>` : ''}<ul class="exams">${PD.COMP.filter(r => r.audience === a).sort((x, y) => own(x) - own(y)).map(exam).join('')}</ul></section>`;
+    const st = L('For students', 'மாணவர்களுக்கு'), te = L('For teachers', 'ஆசிரியர்களுக்கு');
+    return pageHead(L('Competitive exams', 'போட்டித் தேர்வுகள்'), role === 'student' ? L('Entrance and scholarship exams for students: how to apply, official websites and study materials.', 'மாணவர்களுக்கான நுழைவு, உதவித்தொகைத் தேர்வுகள்: விண்ணப்பம், இணையதளம், கற்றல் வளங்கள்.') : L('How to apply, official websites and study materials.', 'விண்ணப்பிக்கும் முறை, அதிகாரப்பூர்வ இணையதளங்கள், கற்றல் வளங்கள்.')) +
+      (role === 'student' ? part('student', '') : role === 'teacher' ? part('teacher', L('Teacher recruitment', 'ஆசிரியர் பணியமர்வு')) + part('student', L('For your students', 'உங்கள் மாணவர்களுக்கு')) : part('student', st) + part('teacher', te));
+  };
 
   V.teachers = () => pageHead(L('Teachers', 'ஆசிரியர்கள்'), L('Lesson plans, notes of lesson, syllabus and term planning.', 'பாடத்திட்ட வரைவுகள், பாடக்குறிப்புகள், பருவத் திட்டமிடல்.')) + `
     <section class="wrap sec two tight"><h2>${L('Teaching kit', 'கற்பித்தல் வளங்கள்')}</h2>${rows(PD.TEACH)}</section>

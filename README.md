@@ -28,6 +28,8 @@ A static site for GitHub Pages: public library, student login and teacher login,
 
 Anyone logged in sees every page except `#home` inside the app frame. Dark colours are a choice kept in the browser (`padasalai.theme`).
 
+Competitive exams live in the `COMP` list in `data.js`: official website, application page, how to apply, and a dated `news` line that disappears after its last day. Check them each season. Someone logged in as a student never sees teacher exams or the teachers page.
+
 ## Before real users log in
 
 GitHub Pages cannot check passwords, so `auth.js` keeps accounts **in the visitor's own browser**. The screens all work, but this is a preview, not security: accounts do not follow a person to another device, and passwords cannot be reset.

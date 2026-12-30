@@ -117,6 +117,15 @@ button{cursor:pointer}
 .video .mark{position:absolute;right:8%;top:10%;height:110%;opacity:.28}.video span{position:absolute;left:22px;bottom:20px;display:flex;align-items:center;gap:12px}.video span .ic{width:52px;height:52px;padding:14px;border-radius:50%;background:var(--orange);color:var(--night)}
 .cta{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;justify-content:space-between}.cta>div{flex:1 1 420px}
 
+/* competitive exams */
+.exams{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:16px}h2+.exams{margin-top:14px}
+.exam{display:flex;flex-direction:column;gap:12px;padding:18px;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);box-shadow:var(--shade)}
+.exam-h{display:flex;gap:14px;align-items:flex-start}.exam-h>div{flex:1}.exam-h .save{margin:-4px -6px 0 0}.exam h3{font-size:20px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.exam-h p{font-size:15px;color:var(--muted);margin-top:3px;line-height:1.4}
+.for{padding:3px 10px;border-radius:8px;background:var(--pale);color:var(--link);font-size:14px;font-weight:700;letter-spacing:0;line-height:1.4}.for.on{background:var(--orange);color:#0a1f14}
+.news{padding:10px 13px;border-radius:12px;background:var(--warm);color:var(--warm-ink);font-size:15px;font-weight:600;line-height:1.45}.how{font-size:15px;color:var(--text-2)}
+.exam .acts{margin-top:auto}.exam .btn{white-space:normal;text-align:center;line-height:1.25}.exam .btn .ic{width:17px;height:17px}
+@media(max-width:480px){.exam .btn{width:100%;justify-content:space-between;padding-inline:16px}}
+
 /* page heads, class pills, year table */
 .head-in{display:grid;gap:6px;padding-block:clamp(24px,3vw,40px) 18px}.head p{font-size:17px;color:var(--text-2);max-width:40em}
 .tabs .wrap{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:4px}

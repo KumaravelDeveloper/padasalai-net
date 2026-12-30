@@ -86,7 +86,7 @@
       ${block(L('Up next', 'அடுத்து'), open.length ? planList(open.slice(0, 4)) : empty(L('Nothing planned yet.', 'இன்னும் திட்டமிடவில்லை.')), `<a href="#student-planner">${L('Planner', 'திட்டம்')}</a>`)}
       ${progress(d, L('Progress by subject', 'பாடவாரி முன்னேற்றம்'))}
       ${block(L('This year’s exams', 'இந்த ஆண்டுத் தேர்வுகள்'), rows(PD.LATEST))}
-      ${comp.length ? block(L('Exams for your class', 'உங்கள் வகுப்புக்கான தேர்வுகள்'), rows(comp)) : ''}</div></div></div>`;
+      ${comp.length ? block(L('Exams for your class', 'உங்கள் வகுப்புக்கான தேர்வுகள்'), rows(comp), `<a href="#competitive">${L('How to apply', 'விண்ணப்பிக்கும் முறை')}</a>`) : ''}</div></div></div>`;
   };
 
   V.teacher = sub => {
@@ -106,7 +106,7 @@
       </div><div>
       ${block(L('Class lists', 'வகுப்புப் பட்டியல்கள்'), d.lists.length ? d.lists.slice(0, 2).map(listCard).join('') : empty(L('Pick links once, then send them to a class.', 'இணைப்புகளைத் தேர்ந்தெடுத்து வகுப்புக்கு அனுப்புங்கள்.')), `<a href="#teacher-lists">${L('New list', 'புதிய பட்டியல்')}</a>`)}
       ${progress(d, L('Progress by class', 'வகுப்புவாரி முன்னேற்றம்'))}
-      ${block(L('Recruitment exams', 'பணியமர்வுத் தேர்வுகள்'), rows(PD.COMP.filter(r => r.audience === 'teacher')))}</div></div></div>`;
+      ${block(L('Recruitment exams', 'பணியமர்வுத் தேர்வுகள்'), rows(PD.COMP.filter(r => r.audience === 'teacher')), `<a href="#competitive">${L('How to apply', 'விண்ணப்பிக்கும் முறை')}</a>`)}</div></div></div>`;
   };
 
   const listCard = l => `<article class="list"><h3>${esc(l.title)}</h3><p>${esc(T(PD.cls(l.cls).name))}, ${l.items.length} ${l.items.length === 1 ? L('link', 'இணைப்பு') : L('links', 'இணைப்புகள்')}</p>

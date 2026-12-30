@@ -142,15 +142,29 @@
     ['guides', 'All class guides and notes', 'அனைத்து வகுப்புக் கையேடுகள்', U.guides, 'All subjects', 'அனைத்துப் பாடங்கள்']
   ].map(([id, en, ta, url, nEn, nTa]) => add({ id: 'teach-' + id, kind: 'teach', title: [en, ta], note: [nEn, nTa], url }));
 
-  // classes: which students the exam is for
+  /* Competitive exams. Every official address below is the government site itself.
+     audience: who sees it after login. classes: which students it is for.
+     url: Padasalai study materials. site: official website. apply: [address, English, Tamil] or null.
+     how: how to apply. news: [English, Tamil, last day to show it], so old news removes itself. */
+  const TRB = { site: 'https://trb.tn.gov.in/', apply: ['https://www.trb.tn.gov.in/notification.php', 'Notifications', 'அறிவிப்புகள்'],
+    how: ['Apply on the TRB website: open Online Application Registration Portal on its home page.', 'TRB இணையதளத்தின் முகப்பில் உள்ள Online Application Registration Portal மூலம் விண்ணப்பிக்கவும்.'] };
+  const DGE_HOW = ['Students apply through their school. Ask the headmaster for the form.', 'மாணவர்கள் பள்ளி மூலம் விண்ணப்பிக்க வேண்டும். படிவத்திற்குத் தலைமை ஆசிரியரை அணுகவும்.'];
   const COMP = [
-    ['neet', 'NEET', 'Medical entrance materials, model tests and keys', 'மருத்துவ நுழைவுத் தேர்வு வளங்கள், மாதிரித் தேர்வுகள்', 'student', P + '2018/05/neet-exam-study-materials-download.html', ['11', '12']],
-    ['nmms', 'NMMS', 'National Means-cum-Merit Scholarship materials', 'தேசிய வருவாய்வழி திறன் உதவித்தொகைத் தேர்வு', 'student', P + '2017/01/nmms-exam-syllabus-study-materials.html', ['8']],
-    ['ntse', 'NTSE & TRUST', 'Talent search model question papers', 'திறனாய்வுத் தேர்வு மாதிரி வினாத்தாள்கள்', 'student', P + '2017/08/ntse-exam-study-materials.html', ['9', '10']],
-    ['tntet', 'TNTET', 'Teacher Eligibility Test syllabus and papers', 'ஆசிரியர் தகுதித் தேர்வு பாடத்திட்டம், வினாத்தாள்கள்', 'teacher', 'https://www.trbtnpsc.com/2013/08/tet-study-materials-latest-schedules.html', []],
-    ['pgtrb', 'PG TRB', 'Postgraduate teacher question banks and syllabus', 'முதுகலை ஆசிரியர் தேர்வு வினா வங்கி', 'teacher', 'https://www.trbtnpsc.com/2013/07/trb-questions-and-study-materials.html', []],
-    ['polytrb', 'Polytechnic TRB', 'Lecturer recruitment exam study notes', 'பாலிடெக்னிக் விரிவுரையாளர் தேர்வுக் குறிப்புகள்', 'teacher', 'https://www.trbtnpsc.com/2017/05/polytechnic-study-materials-latest.html', []]
-  ].map(([id, name, en, ta, audience, url, classes]) => add({ id: 'comp-' + id, kind: 'comp', audience, classes, title: [name, name], note: [en, ta], url }));
+    { id: 'neet', name: 'NEET', note: ['Medical entrance materials, model tests and keys', 'மருத்துவ நுழைவுத் தேர்வு வளங்கள், மாதிரித் தேர்வுகள்'], audience: 'student', classes: ['11', '12'], url: P + '2018/05/neet-exam-study-materials-download.html',
+      site: 'https://neet.nta.nic.in/', apply: ['https://exams.nta.gov.in/sign-up', 'Create NTA profile', 'NTA சுயவிவரம் உருவாக்கு'],
+      how: ['You apply online yourself. Create your NTA profile first, then fill the NEET form when it opens.', 'நீங்களே இணையத்தில் விண்ணப்பிக்கலாம். முதலில் NTA சுயவிவரத்தை உருவாக்கி, படிவம் திறந்ததும் நிரப்பவும்.'],
+      news: ['NEET 2027 applications had not opened on 30 December 2026.', 'NEET 2027 விண்ணப்பம் 30 டிசம்பர் 2026 வரை திறக்கப்படவில்லை.', '2027-01-31'] },
+    { id: 'nmms', name: 'NMMS', note: ['National Means-cum-Merit Scholarship materials', 'தேசிய வருவாய்வழி திறன் உதவித்தொகைத் தேர்வு'], audience: 'student', classes: ['8'], url: P + '2017/01/nmms-exam-syllabus-study-materials.html',
+      site: 'https://dge.tn.gov.in/', apply: ['https://apply1.tndge.org/dge-notification/NMMS', 'Application', 'விண்ணப்பம்'], how: DGE_HOW },
+    { id: 'trust', name: 'TRUST', note: ['Rural students talent search, model question papers', 'ஊரகத் திறனாய்வுத் தேர்வு, மாதிரி வினாத்தாள்கள்'], audience: 'student', classes: ['9'], url: P + '2017/08/ntse-exam-study-materials.html',
+      site: 'https://www.dge.tn.gov.in/trust.html', apply: ['https://apply1.tndge.org/dge-notification/TRUST', 'Application', 'விண்ணப்பம்'], how: DGE_HOW },
+    { id: 'ntse', name: 'NTSE', note: ['National talent search, model question papers', 'தேசியத் திறனாய்வுத் தேர்வு, மாதிரி வினாத்தாள்கள்'], audience: 'student', classes: ['10'], url: P + '2017/08/ntse-exam-study-materials.html',
+      site: 'https://ncert.nic.in/national-talent-examination.php', apply: null, how: ['No applications now. NCERT postponed this exam and has not given a new date.', 'தற்போது விண்ணப்பம் இல்லை. NCERT இத்தேர்வை ஒத்திவைத்துள்ளது; புதிய தேதி அறிவிக்கப்படவில்லை.'] },
+    { id: 'tntet', name: 'TNTET', note: ['Teacher Eligibility Test syllabus and papers', 'ஆசிரியர் தகுதித் தேர்வு பாடத்திட்டம், வினாத்தாள்கள்'], audience: 'teacher', classes: [], url: 'https://www.trbtnpsc.com/2013/08/tet-study-materials-latest-schedules.html', ...TRB,
+      news: ['Test for working teachers: Paper I on 2 January 2027, Paper II on 3 January. Applications closed on 19 November.', 'பணியிலுள்ள ஆசிரியர்களுக்கான தேர்வு: தாள் I 2 ஜனவரி 2027, தாள் II 3 ஜனவரி. விண்ணப்பம் 19 நவம்பரில் முடிந்தது.', '2027-01-03'] },
+    { id: 'pgtrb', name: 'PG TRB', note: ['Postgraduate teacher question banks and syllabus', 'முதுகலை ஆசிரியர் தேர்வு வினா வங்கி'], audience: 'teacher', classes: [], url: 'https://www.trbtnpsc.com/2013/07/trb-questions-and-study-materials.html', ...TRB },
+    { id: 'polytrb', name: 'Polytechnic TRB', note: ['Lecturer recruitment exam study notes', 'பாலிடெக்னிக் விரிவுரையாளர் தேர்வுக் குறிப்புகள்'], audience: 'teacher', classes: [], url: 'https://www.trbtnpsc.com/2017/05/polytechnic-study-materials-latest.html', ...TRB }
+  ].map(({ id, name, ...x }) => add({ id: 'comp-' + id, kind: 'comp', title: [name, name], ...x }));
 
   const LATEST = [
     add({ id: 'latest-qp', kind: 'paper', title: ['Quarterly exam question papers 2026', 'காலாண்டுத் தேர்வு வினாத்தாள்கள் 2026'], note: ['Papers and answer keys, all classes', 'வினாத்தாள் & விடைகள், அனைத்து வகுப்புகள்'], url: U.qp }),
@@ -163,16 +177,18 @@
 
   // Every word must match, so "10th quarterly paper" finds 10th quarterly papers.
   const hay = new Map(all.map(r => [r, (r.title.join(' ') + ' ' + r.note.join(' ') + ' ' + KINDS[r.kind].join(' ')).toLowerCase()]));
-  function search(q, limit) {
+  // Someone logged in as a student does not see things meant for teachers.
+  const isFor = (u, r) => !(u && u.role === 'student' && (r.audience === 'teacher' || r.kind === 'teach'));
+  function search(q, limit, user) {
     const words = q.toLowerCase().split(/[\s,.–-]+/).filter(Boolean)
       .map(w => (w === 'maths' ? 'math' : /^(papers|keys|materials|notes|books|textbooks|tests|exams|plans)$/.test(w) ? w.slice(0, -1) : w));
     if (!words.length || q.trim().length < 2) return [];
-    const hits = all.filter(r => words.every(w => {
+    const hits = all.filter(r => isFor(user, r) && words.every(w => {
       const h = hay.get(r);
       return /^\d/.test(w) ? new RegExp('(^|[^0-9])' + w.replace(/\W/g, '')).test(h) : h.includes(w);
     }));
     return hits.slice(0, limit || 12);
   }
 
-  window.PD = { CLASSES, STREAMS, EXAMS, KINDS, ARCHIVE_11, TEACH, COMP, LATEST, all, byId, search, subjectsFor, isHS, cls: id => CLASSES.find(c => c.id === id) };
+  window.PD = { CLASSES, STREAMS, EXAMS, KINDS, ARCHIVE_11, TEACH, COMP, LATEST, all, byId, search, isFor, subjectsFor, isHS, cls: id => CLASSES.find(c => c.id === id) };
 })();

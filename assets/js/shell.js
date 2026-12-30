@@ -53,7 +53,7 @@
   const cmd = () => `<div class="cmd-in">${icon('search')}<input id="cmd-q" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" aria-label="${L('Search papers, notes and pages', 'வினாத்தாள், குறிப்பு, பக்கம் தேடுக')}" placeholder="${L('Try “10th quarterly”', '“10ஆம் காலாண்டு” எனத் தேடுக')}"><button class="chipbtn" data-act="close">${L('Close', 'மூடு')}</button></div><div id="cmd-list" role="listbox" aria-label="${L('Results', 'முடிவுகள்')}"></div>`;
   function found(q) {
     const pages = App.user ? groups().flatMap(g => g[1]) : [['textbooks', 'book'], ['materials', 'note'], ['papers', 'paper'], ['competitive', 'trophy'], ['teachers', 'kit'], ['contact', 'mail']].map(([k, i]) => [k, title(k), i]).concat([['login-student', L('Student login', 'மாணவர் உள்நுழைவு'), 'user'], ['login-teacher', L('Teacher login', 'ஆசிரியர் உள்நுழைவு'), 'user']]);
-    const s = q.trim().toLowerCase(), p = pages.filter(x => x[1].toLowerCase().includes(s)), r = PD.search(q, 10); let n = 0;
+    const s = q.trim().toLowerCase(), p = pages.filter(x => x[1].toLowerCase().includes(s)), r = PD.search(q, 10, App.user); let n = 0;
     const opt = (href, i, t, note, more = '') => `<a role="option" tabindex="-1" id="co-${n}" aria-selected="${!n++}" href="${esc(href)}"${more}>${i}<span><b>${esc(t)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span></a>`;
     const out = (p.length ? `<p>${L('Pages', 'பக்கங்கள்')}</p>` + p.map(([h, t, i]) => opt('#' + h, `<span class="tile">${icon(i)}</span>`, t)).join('') : '') +
       (r.length ? `<p>${L('Library', 'நூலகம்')}</p>` + r.map(x => opt(x.url, UI.tile(x), T(x.title), T(x.note), ` target="_blank" rel="noopener" data-open="${x.id}"`)).join('') : '');

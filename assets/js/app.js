@@ -13,6 +13,7 @@
   };
   App.TITLES = TITLES;
   const NAV = ['textbooks', 'materials', 'papers', 'competitive', 'teachers'];
+  const forMe = k => k !== 'teachers' || !App.user || App.user.role !== 'student'; // teacher pages stay out of a student login
   const ROLES = ['student', 'teacher'], AUTH = ['login', 'register', 'reset'];
   const parse = () => { const h = location.hash.slice(1), i = h.indexOf('-'); return i < 0 ? [h || 'home', ''] : [h.slice(0, i), h.slice(i + 1)]; };
   const go = h => { if (location.hash === '#' + h) render(true); else location.hash = h; };
@@ -25,6 +26,7 @@
       if (PD.cls(arg)) { App.cls = arg; try { localStorage.setItem('padasalai.cls', arg); } catch (e) {} }
       return [page, App.cls];
     }
+    if (page === 'teachers' && !forMe(page)) { history.replaceState(null, '', '#student'); return ['student', '']; }
     if (AUTH.includes(page)) {
       if (App.user) { const r = App.user.role; history.replaceState(null, '', '#' + r); return [r, '']; }
       return [page, ROLES.includes(arg) ? arg : 'student'];
@@ -49,7 +51,7 @@
   }
   function header(page) {
     const u = App.user;
-    const links = NAV.map(k => `<a href="#${k}"${k === page ? ' aria-current="page"' : ''}>${T(TITLES[k])}</a>`).join('');
+    const links = NAV.filter(forMe).map(k => `<a href="#${k}"${k === page ? ' aria-current="page"' : ''}>${T(TITLES[k])}</a>`).join('');
     const account = u ? `<a class="btn sm" href="#${u.role}">${esc(u.name.split(' ')[0])}</a><button class="btn line sm out" data-act="logout">${L('Log out', 'வெளியேறு')}</button>` : `<a class="btn sm" href="#login-${page === 'teachers' ? 'teacher' : 'student'}">${L('Log in', 'உள்நுழைக')}</a>`;
     if (AUTH.includes(page)) {
       $('header').innerHTML = `<div class="wrap bar"><a class="brand" href="#home" aria-label="Padasalai.Net"><img src="assets/img/logo.png" alt="" width="44" height="44"><span><b>PADASALAI</b><small>.NET · பாடசாலை</small></span></a>
@@ -64,7 +66,7 @@
   }
   function footer() {
     $('footer').innerHTML = `<div class="wrap foot"><div><b class="foot-b">PADASALAI.NET</b><p>${L('Free study materials, question papers and answer keys for Classes 1 to 12.', '1–12 வகுப்புகளுக்கான இலவசக் கற்றல் வளங்கள், வினாத்தாள்கள், விடைக்குறிப்புகள்.')}</p></div>
-      <nav aria-label="${L('Footer', 'அடிப்பகுதி')}">${[...NAV, 'contact'].map(k => `<a href="#${k}">${T(TITLES[k])}</a>`).join('')}</nav>
+      <nav aria-label="${L('Footer', 'அடிப்பகுதி')}">${[...NAV.filter(forMe), 'contact'].map(k => `<a href="#${k}">${T(TITLES[k])}</a>`).join('')}</nav>
       <nav aria-label="${L('Log in', 'உள்நுழைக')}">${App.user ? `<a href="#${App.user.role}">${T(TITLES[App.user.role])}</a>` : `<a href="#login-student">${L('Student login', 'மாணவர் உள்நுழைவு')}</a><a href="#login-teacher">${L('Teacher login', 'ஆசிரியர் உள்நுழைவு')}</a>`}</nav>
       <nav aria-label="${L('Follow', 'பின்தொடர்க')}">${[['Telegram', 'https://t.me/Padasalai_official'], ['WhatsApp', 'https://whatsapp.com/channel/0029VaAqUqk9Bb672tBn033m'], ['YouTube', 'https://www.youtube.com/@Padasalai-net'], ['Facebook', 'https://www.facebook.com/padasalai.net'], ['Instagram', 'https://www.instagram.com/padasalainet/'], ['X', 'https://x.com/PadasalaiNet']].map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</nav></div>
       <p class="wrap legal">© 2026 Padasalai.Net. ${L('For educational use.', 'கல்விப் பயன்பாட்டிற்கு.')}</p>`;
