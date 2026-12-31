@@ -41,10 +41,12 @@
   V.pic = pic;
   const input = (id, label, ic, attrs, extra = '') => `<div class="ff"><input id="${id}" placeholder=" " aria-describedby="${id}-m" ${attrs}><label for="${id}">${label}</label>${pic(ic)}${extra}</div><p class="fmsg" id="${id}-m"></p>`;
   const eye = id => `<button type="button" class="eye" data-act="peek" data-for="${id}" aria-pressed="false" aria-label="${L('Show password', 'கடவுச்சொல்லைக் காட்டு')}">${icon('eye')}</button>`;
-  const loginField = () => input('f-login', L('Email or mobile number', 'மின்னஞ்சல் / கைபேசி எண்'), 'id', 'name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" required');
+  const loginField = () => input('f-login', Auth.DEVICE_ONLY ? L('Email or mobile number', 'மின்னஞ்சல் / கைபேசி எண்') : L('Email', 'மின்னஞ்சல்'), 'id', 'name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" required');
   const passField = isNew => input('f-pass', L('Password', 'கடவுச்சொல்'), 'lock', `name="password" type="password" autocomplete="${isNew ? 'new-password' : 'current-password'}" maxlength="72" required`, eye('f-pass'));
   const caps = () => `<p class="caps" id="caps" hidden>${L('Caps Lock is on', 'Caps Lock இயக்கத்தில் உள்ளது')}</p>`;
   const stay = () => `<label class="tick stay"><input type="checkbox" id="f-stay"><span>${L('Keep me signed in for 7 days', '7 நாட்களுக்கு உள்நுழைந்தே இருக்கவும்')}<small>${L('Only on your own phone or computer', 'உங்கள் சொந்தக் கைபேசி அல்லது கணினியில் மட்டும்')}</small></span></label>`;
+  const consent = role => (isS(role) ? `<label class="tick stay"><input type="checkbox" id="f-consent"><span>${L('I am 18 or older, or my parent or guardian agrees', 'எனக்கு 18 வயது நிறைந்தது, அல்லது பெற்றோர் / பாதுகாவலர் ஒப்புக்கொண்டார்')}<small><a href="#privacy" target="_blank">${L('What we keep about you', 'உங்களைப் பற்றி நாங்கள் வைத்திருப்பவை')}</a></small></span></label>`
+    : `<p class="note-in">${L('We check every teacher account before it opens.', 'ஒவ்வொரு ஆசிரியர் கணக்கையும் சரிபார்த்த பின்பே திறப்போம்.')} <a href="#privacy" target="_blank">${L('What we keep about you', 'உங்களைப் பற்றி நாங்கள் வைத்திருப்பவை')}</a></p>`);
   const goBtn = label => `<button class="go"><span>${label}</span>${pic('go')}<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg><svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`;
   const err = '<p class="err" id="err" role="alert" hidden></p>';
 
@@ -74,7 +76,7 @@
   };
 
   V.login = role => shell(role, 'login', isS(role) ? L('Student login', 'மாணவர் உள்நுழைவு') : L('Teacher login', 'ஆசிரியர் உள்நுழைவு'),
-    App.next ? L('Log in to open that page.', 'அந்தப் பக்கத்தைத் திறக்க உள்நுழைக.') : L('Use your email or mobile number.', 'மின்னஞ்சல் அல்லது கைபேசி எண்ணைப் பயன்படுத்தவும்.'), `
+    App.next ? L('Log in to open that page.', 'அந்தப் பக்கத்தைத் திறக்க உள்நுழைக.') : Auth.DEVICE_ONLY ? L('Use your email or mobile number.', 'மின்னஞ்சல் அல்லது கைபேசி எண்ணைப் பயன்படுத்தவும்.') : L('Use your email and password.', 'மின்னஞ்சல், கடவுச்சொல்லைப் பயன்படுத்தவும்.'), `
     <form class="form" data-form="login" data-role="${role}" novalidate>${loginField()}${passField(false)}${caps()}
       <div class="split">${stay()}<a href="#reset-${role}">${L('Forgot password?', 'கடவுச்சொல் மறந்ததா?')}</a></div>
       ${err}${goBtn(isS(role) ? L('Log in as student', 'மாணவராக உள்நுழைக') : L('Log in as teacher', 'ஆசிரியராக உள்நுழைக'))}</form>
@@ -84,7 +86,7 @@
   V.register = role => shell(role, 'register', isS(role) ? L('New student account', 'புதிய மாணவர் கணக்கு') : L('New teacher account', 'புதிய ஆசிரியர் கணக்கு'), L('It takes about a minute.', 'ஒரு நிமிடம் போதும்.'), `
     <form class="form" data-form="register" data-role="${role}" novalidate>
       ${input('f-name', L('Name', 'பெயர்'), 'user', 'autocomplete="name" maxlength="60" required')}${loginField()}
-      <div class="plain">${profileFields(role)}</div>${newPass()}${caps()}${stay()}
+      <div class="plain">${profileFields(role)}</div>${newPass()}${caps()}${stay()}${Auth.DEVICE_ONLY ? '' : consent(role)}
       ${err}${goBtn(L('Create account', 'கணக்கை உருவாக்கு'))}</form>
     <p class="alt">${L('Already have an account?', 'ஏற்கனவே கணக்கு உள்ளதா?')} <a href="#login-${role}">${L('Log in', 'உள்நுழைக')}</a></p>`);
 

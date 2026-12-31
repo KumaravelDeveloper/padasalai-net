@@ -9,6 +9,8 @@ A static site for GitHub Pages: public library, student login and teacher login,
 | `index.html` | Page shell |
 | `assets/js/data.js` | Every class, subject and link. **Edit this to add or fix a link** |
 | `assets/js/auth.js` | Accounts: log in, register, reset, log out |
+| `assets/js/config.js` | **Your Firebase project and UPI ID** |
+| `assets/js/cloud.js` | The backend connection. Asleep until `config.js` is filled in |
 | `assets/js/store.js` | Saved links, planner and class lists for each account |
 | `assets/js/ui.js` | Language switch, icons, brand mark, link rows |
 | `assets/js/views-public.js` | Home, textbooks, materials, papers, exams, teachers, contact |
@@ -19,6 +21,9 @@ A static site for GitHub Pages: public library, student login and teacher login,
 | `assets/js/pay.js` | Padasalai Plus: prices, checkout, UPI |
 | `assets/js/vendor/qrcode.js` | QR code drawing (qrcode-generator 2.0.4, MIT), fetched only when a payment QR is shown |
 | `assets/js/views-portal.js` | Student and teacher dashboards |
+| `assets/js/views-admin.js` | Owner page, and "Your information" |
+| `firestore.rules` | Who may read and change what on the server |
+| `backend/` | Rule tests and the Firebase SDK build. Not part of the website |
 | `assets/js/shell.js` | The frame after login: side menu, top bar, phone bar, reminders, Ctrl K search |
 | `assets/js/app.js` | Addresses, header, footer, events |
 | `assets/css/site.css` | All styles |
@@ -42,24 +47,16 @@ Four kinds of question: multiple choice, fill in the blanks, match, true or fals
 
 ## Taking payments
 
-Prices are in `PLANS` in `pay.js`. Checkout is a **marked test that takes no money** until both are true:
+Prices are in `PLANS` in `pay.js` and in `firestore.rules`. Checkout is a **marked test that takes no money** until `config.js` holds both a Firebase project and a UPI ID. Then it shows a UPI QR code, asks for the 12-digit reference, and the payment waits until the owner confirms it on the owner page (`#admin`).
 
-1. `CFG.upi` in `pay.js` holds the UPI ID that receives the money.
-2. Accounts are on a server (`Auth.DEVICE_ONLY` is `false`).
+## Accounts and the backend
 
-Then checkout shows a UPI QR code and a button that opens a UPI app, and asks for the 12-digit reference. The payment stays "waiting" until the owner finds it in the bank and sets `plus.state` to `on` **on the server**. Never let the browser do that: anyone could switch Plus on for free. A payment company such as Razorpay can do this check automatically; it also needs a server.
+The site has two modes, chosen by `assets/js/config.js`:
 
-## Before real users log in
+- **Preview** (`firebase: null`): accounts stay in the visitor's own browser. This is not security, and accounts do not follow a person to another device.
+- **Live**: real accounts and saved data on Firebase, teacher approval, password reset, payments and an owner page.
 
-GitHub Pages cannot check passwords, so `auth.js` keeps accounts **in the visitor's own browser**. The screens all work, but this is a preview, not security: accounts do not follow a person to another device, and passwords cannot be reset.
-
-To go live, connect an accounts service (for example Firebase or Supabase):
-
-1. In `auth.js`, replace `signIn`, `register`, `requestReset`, `current`, `update`, `remove` and `signOut` with calls to the service, returning the same shapes. `current` and `update` are used synchronously, so keep a cached copy of the signed-in profile.
-2. Set `DEVICE_ONLY` to `false`. This removes the preview note and the demo buttons.
-3. In `store.js`, save to the service instead of `localStorage`.
-4. Verify teachers on the server before giving them anything students should not see. Today anyone can choose "Teacher".
-5. Most students are under 18: get advice on parental consent under India's DPDP Act before collecting their details.
+**[BACKEND.md](BACKEND.md)** has the steps to switch it on.
 
 ## Try it locally
 

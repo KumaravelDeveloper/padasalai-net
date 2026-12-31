@@ -10,6 +10,7 @@
     home: ['Padasalai.Net', 'பாடசாலை.நெட்'], textbooks: ['Textbooks', 'பாடநூல்கள்'], materials: ['Study materials', 'கற்றல் வளங்கள்'], papers: ['Question papers', 'வினாத்தாள்கள்'],
     competitive: ['Competitive exams', 'போட்டித் தேர்வுகள்'], teachers: ['Teachers', 'ஆசிரியர்கள்'], contact: ['Contact', 'தொடர்பு'], login: ['Log in', 'உள்நுழைக'], register: ['Create account', 'கணக்கை உருவாக்கு'],
     games: ['Game corner', 'விளையாட்டு மூலை'], plus: ['Padasalai Plus', 'பாடசாலை பிளஸ்'],
+    admin: ['Owner page', 'உரிமையாளர் பக்கம்'], privacy: ['Your information', 'உங்கள் தகவல்'],
     reset: ['Reset password', 'கடவுச்சொல் மீட்டமை'], student: ['Student dashboard', 'மாணவர் பலகை'], teacher: ['Teacher dashboard', 'ஆசிரியர் பலகை']
   };
   App.TITLES = TITLES;
@@ -28,6 +29,10 @@
       return [page, App.cls];
     }
     if (page === 'teachers' && !forMe(page)) { history.replaceState(null, '', '#student'); return ['student', '']; }
+    if (page === 'admin' && !(App.user && App.user.admin)) {
+      if (App.user) { history.replaceState(null, '', '#' + App.user.role); return [App.user.role, '']; }
+      App.next = 'admin'; history.replaceState(null, '', '#login-teacher'); return ['login', 'teacher'];
+    }
     if (page === 'games') return [page, (arg === 'play' && Game.now) || arg === 'character' ? arg : ''];
     if (page === 'plus') {
       if (!Pay.plan(arg)) return [page, ''];
@@ -73,7 +78,7 @@
   }
   function footer() {
     $('footer').innerHTML = `<div class="wrap foot"><div><b class="foot-b">PADASALAI.NET</b><p>${L('Free study materials, question papers and answer keys for Classes 1 to 12.', '1–12 வகுப்புகளுக்கான இலவசக் கற்றல் வளங்கள், வினாத்தாள்கள், விடைக்குறிப்புகள்.')}</p></div>
-      <nav aria-label="${L('Footer', 'அடிப்பகுதி')}">${[...NAV.filter(forMe), 'plus', 'contact'].map(k => `<a href="#${k}">${T(TITLES[k])}</a>`).join('')}</nav>
+      <nav aria-label="${L('Footer', 'அடிப்பகுதி')}">${[...NAV.filter(forMe), 'plus', 'privacy', 'contact'].map(k => `<a href="#${k}">${T(TITLES[k])}</a>`).join('')}</nav>
       <nav aria-label="${L('Log in', 'உள்நுழைக')}">${App.user ? `<a href="#${App.user.role}">${T(TITLES[App.user.role])}</a>` : `<a href="#login-student">${L('Student login', 'மாணவர் உள்நுழைவு')}</a><a href="#login-teacher">${L('Teacher login', 'ஆசிரியர் உள்நுழைவு')}</a>`}</nav>
       <nav aria-label="${L('Follow', 'பின்தொடர்க')}">${[['Telegram', 'https://t.me/Padasalai_official'], ['WhatsApp', 'https://whatsapp.com/channel/0029VaAqUqk9Bb672tBn033m'], ['YouTube', 'https://www.youtube.com/@Padasalai-net'], ['Facebook', 'https://www.facebook.com/padasalai.net'], ['Instagram', 'https://www.instagram.com/padasalainet/'], ['X', 'https://x.com/PadasalaiNet']].map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</nav></div>
       <p class="wrap legal">© 2026 Padasalai.Net. ${L('For educational use.', 'கல்விப் பயன்பாட்டிற்கு.')}</p>`;
@@ -92,7 +97,7 @@
     document.title = page === 'home' ? L('Padasalai.Net: study materials and question papers, Classes 1–12', 'பாடசாலை.நெட்: கற்றல் வளங்கள், வினாத்தாள்கள்') : `${T(TITLES[page])} · Padasalai.Net`;
     document.body.dataset.page = page; document.body.classList.toggle('is-auth', AUTH.includes(page));
     frame(page, arg); header(page); footer();
-    $('main').innerHTML = Views[page](arg); Pay.after();
+    $('main').innerHTML = Views[page](arg); Pay.after(); if (moved) Admin.after(page);
     if ($('rules')) checkRules();
     if (!moved || (AUTH.includes(page) && AUTH.includes(lastPage))) restore(keep);
     if ($('rules')) checkRules();
@@ -131,8 +136,19 @@
   const redraw = () => { const y = scrollY; render(false); scrollTo(0, y); };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enter = async u => { const g = document.querySelector('.go'); if (g) { g.classList.add('done'); await new Promise(r => setTimeout(r, calm ? 0 : 450)); } App.user = u; Game.adopt(); if (u.cls) App.cls = u.cls; const n = App.next; App.next = null; const at = n && n.split('-')[0]; go(n && (at === u.role || !ROLES.includes(at)) ? n : u.role); };
-  function logout() { closeAll(); Auth.signOut(); App.user = null; App.next = null; Game.reset(); toast(L('You are logged out', 'வெளியேறிவிட்டீர்கள்')); go('home'); }
-  const BAD_ID = () => L('Enter an email address or a 10-digit mobile number.', 'மின்னஞ்சல் அல்லது 10 இலக்கக் கைபேசி எண்ணை உள்ளிடவும்.');
+  let leaving = false; // pressed log out while something could not be sent yet
+  async function logout() {
+    closeAll(); const r = await Auth.signOut(leaving);
+    if (!r.ok && r.code === 'unsaved') { leaving = true; setTimeout(() => { leaving = false; }, 8000); return toast(L('No internet, so your last changes are not saved. Press log out again to leave anyway.', 'இணையம் இல்லை, கடைசி மாற்றங்கள் சேமிக்கப்படவில்லை. வெளியேற மீண்டும் அழுத்தவும்.')); }
+    leaving = false; Admin.reset(); App.user = null; App.next = null; Game.reset(); toast(L('You are logged out', 'வெளியேறிவிட்டீர்கள்')); go('home'); }
+  // Why the server said no, in words.
+  const trouble = App.trouble = c => ({
+    offline: L('No internet connection. Check it and try again.', 'இணைய இணைப்பு இல்லை. சரிபார்த்து மீண்டும் முயலவும்.'), slow: L('Too many tries. Wait a few minutes, or reset your password.', 'பல முறை முயன்றுவிட்டீர்கள். சில நிமிடங்கள் காத்திருக்கவும், அல்லது கடவுச்சொல்லை மீட்டமைக்கவும்.'),
+    disabled: L('This account has been switched off. Write to padasalai.net@gmail.com.', 'இக்கணக்கு நிறுத்தப்பட்டுள்ளது. padasalai.net@gmail.com-க்கு எழுதவும்.'), weak: L('Choose a longer password.', 'நீளமான கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்.'),
+    relogin: L('For safety, log out, log in again and then delete the account within 4 minutes.', 'பாதுகாப்பிற்காக வெளியேறி, மீண்டும் உள்நுழைந்து 4 நிமிடங்களுக்குள் நீக்கவும்.'), denied: L('The server did not allow that.', 'சேவையகம் இதை அனுமதிக்கவில்லை.'), done: L('Already done.', 'ஏற்கனவே முடிந்தது.'),
+    unfinished: L('This account was not finished. Create it again with the same email and password.', 'இக்கணக்கு முழுமையாகவில்லை. அதே மின்னஞ்சல், கடவுச்சொல்லுடன் மீண்டும் உருவாக்கவும்.')
+  }[c] || L('Something went wrong on our side. Try again in a while.', 'எங்கள் பக்கம் ஏதோ தவறு. சிறிது நேரம் கழித்து முயலவும்.'));
+  const BAD_ID = () => !Auth.DEVICE_ONLY ? L('Enter your email address.', 'மின்னஞ்சல் முகவரியை உள்ளிடவும்.') : L('Enter an email address or a 10-digit mobile number.', 'மின்னஞ்சல் அல்லது 10 இலக்கக் கைபேசி எண்ணை உள்ளிடவும்.');
 
   function readProfile(role) {
     return role === 'student' ? { cls: $('f-cls').value, medium: $('f-medium').value, stream: PD.isHS($('f-cls').value) ? $('f-stream').value : null }
@@ -148,6 +164,7 @@
       const r = await Auth.signIn({ login, password, role, remember: $('f-stay').checked });
       if (r.ok) return enter(r.user);
       if (r.code === 'wrong-role') return fail(r.role === 'teacher' ? L('This is a teacher account. <a href="#login-teacher">Switch to teacher login</a>', 'இது ஆசிரியர் கணக்கு. <a href="#login-teacher">ஆசிரியர் உள்நுழைவுக்கு மாறு</a>') : L('This is a student account. <a href="#login-student">Switch to student login</a>', 'இது மாணவர் கணக்கு. <a href="#login-student">மாணவர் உள்நுழைவுக்கு மாறு</a>'));
+      if (r.code !== 'bad-credentials') return fail(trouble(r.code));
       fail(L('That login or password isn’t right. Check both and try again.', 'உள்நுழைவு விவரம் அல்லது கடவுச்சொல் சரியில்லை. சரிபார்த்து மீண்டும் முயலவும்.'), 'f-pass');
     },
     async register(f) {
@@ -157,14 +174,17 @@
       if (role === 'teacher' && !p.classes.length) return fail(L('Choose at least one class you teach.', 'கற்பிக்கும் ஒரு வகுப்பையாவது தேர்ந்தெடுக்கவும்.'), 'fc-12');
       const miss = Views.rules(password, $('f-again').value, login).find(r => !r[2]);
       if (miss) return fail(L('Still needed: ', 'இன்னும் தேவை: ') + miss[1], miss[0] === 'same' ? 'f-again' : 'f-pass');
+      const yes = $('f-consent'); if (yes && !yes.checked) return fail(L('Tick the box about your age or your parent’s agreement.', 'வயது / பெற்றோர் ஒப்புதல் பெட்டியைத் தேர்வு செய்யவும்.'), 'f-consent');
       const r = await Auth.register({ role, name, login, password, remember: $('f-stay').checked, ...p });
-      if (r.ok) return enter(r.user);
+      if (r.ok) { await enter(r.user); if (r.sent) toast(L('Account created. Open the email we sent to confirm your address.', 'கணக்கு உருவானது. முகவரியை உறுதிசெய்ய நாங்கள் அனுப்பிய மின்னஞ்சலைத் திறக்கவும்.')); return; }
+      if (!Auth.DEVICE_ONLY && r.code !== 'exists') return fail(trouble(r.code));
       fail(r.code === 'exists' ? L(`An account already uses that. <a href="#login-${role}">Log in instead</a>`, `இந்த விவரத்தில் கணக்கு உள்ளது. <a href="#login-${role}">உள்நுழைக</a>`) : L('This browser is blocking storage, so the account could not be saved.', 'உலாவி சேமிப்பைத் தடுப்பதால் கணக்கைச் சேமிக்க முடியவில்லை.'));
     },
     async reset() {
       if (!Auth.normalise($('f-login').value)) return fail(BAD_ID(), 'f-login');
       const r = await Auth.requestReset($('f-login').value);
-      if (r.ok) return toast(L('Check your messages for the reset link', 'மீட்டமைப்பு இணைப்பைச் சரிபார்க்கவும்'));
+      if (r.ok) return toast(L('If that email has an account, a reset link is on its way. Check spam too.', 'அந்த மின்னஞ்சலில் கணக்கு இருந்தால், மீட்டமைப்பு இணைப்பு வரும். ஸ்பேம் கோப்புறையையும் பார்க்கவும்.'));
+      if (!Auth.DEVICE_ONLY) return fail(trouble(r.code));
       fail(L('Reset links aren’t switched on yet, so nothing was sent. Accounts in this preview live only in your browser: create a new one, or write to padasalai.net@gmail.com.', 'மீட்டமைப்பு இணைப்புகள் இன்னும் இயக்கப்படவில்லை, எதுவும் அனுப்பப்படவில்லை. புதிய கணக்கை உருவாக்கவும் அல்லது padasalai.net@gmail.com-க்கு எழுதவும்.'));
     },
     contact() { location.href = `mailto:padasalai.net@gmail.com?subject=${encodeURIComponent('Padasalai.Net: ' + $('ct-role').value)}&body=${encodeURIComponent($('ct-msg').value)}`; },
@@ -183,6 +203,7 @@
     profile() {
       const name = $('f-name').value.trim(), p = readProfile(App.user.role), was = App.user;
       if (!name) return $('f-name').focus();
+      if (was.role === 'teacher' && !p.classes.length) { toast(L('Choose at least one class you teach.', 'கற்பிக்கும் ஒரு வகுப்பையாவது தேர்ந்தெடுக்கவும்.')); return $('fc-12').focus(); }
       if (was.role === 'student' && (was.cls !== p.cls || was.stream !== p.stream)) Store.change(was, d => { d.subjects = null; });
       App.user = Auth.update({ name, ...p }); if (p.cls) App.cls = p.cls; render(true); toast(L('Details saved', 'விவரங்கள் சேமிக்கப்பட்டன'));
     },
@@ -223,13 +244,16 @@
       const l = Store.get(App.user).lists.find(x => x.id === b.dataset.id);
       try { await navigator.clipboard.writeText(Views.listText(l)); toast(L('Copied. Paste it to your class group.', 'நகலெடுக்கப்பட்டது. வகுப்புக் குழுவில் ஒட்டவும்.')); } catch (e) { toast(L('Copy was blocked. Use WhatsApp instead.', 'நகலெடுக்க முடியவில்லை. WhatsApp பயன்படுத்தவும்.')); }
     },
-    delete(b) {
+    async delete(b) {
       if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = L('Press again to delete everything', 'அனைத்தையும் நீக்க மீண்டும் அழுத்தவும்'); setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = L('Delete account', 'கணக்கை நீக்கு'); } }, 5000); return; }
-      Auth.remove(); App.user = null; Game.reset(); toast(L('Account deleted', 'கணக்கு நீக்கப்பட்டது')); go('home');
+      b.disabled = true; const r = await Auth.remove(); if (!r.ok) { b.disabled = false; return toast(trouble(r.code)); }
+      App.user = null; Game.reset(); Admin.reset(); toast(L('Account deleted', 'கணக்கு நீக்கப்பட்டது')); go('home');
     },
+    async recheck() { await Cloud.pull(); redraw(); toast(App.user && App.user.status === 'ok' ? L('You are approved', 'நீங்கள் அனுமதிக்கப்பட்டீர்கள்') : L('Not approved yet', 'இன்னும் அனுமதிக்கப்படவில்லை')); },
+    async resend() { const r = await Cloud.resend(); toast(r.ok ? L('Email sent. Check spam too.', 'மின்னஞ்சல் அனுப்பப்பட்டது. ஸ்பேமையும் பார்க்கவும்.') : trouble(r.code)); },
     undo() { if (undo) { undo(); undo = null; $('toast').classList.remove('on'); redraw(); } }
   };
-  Object.assign(ACTS, Game.ACTS, Pay.ACTS); Object.assign(FORMS, Game.FORMS, Pay.FORMS);
+  Object.assign(ACTS, Game.ACTS, Pay.ACTS, Admin.ACTS); Object.assign(FORMS, Game.FORMS, Pay.FORMS);
   let undo = null;
   function undoable(field, id) {
     const before = Store.get(App.user)[field];
@@ -267,5 +291,6 @@
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; closePops(true); if (menu) ACTS.menu(); const r = $('results'); if (r) r.innerHTML = ''; });
   $('skip').addEventListener('click', e => { e.preventDefault(); $('main').querySelector('h1').focus(); });
   addEventListener('hashchange', () => { menu = false; closeAll(); render(true); });
-  render(true);
+  // With a backend, someone already signed in waits a moment for their account.
+  if (Auth.ready) { $('main').innerHTML = `<p class="wrap loading" role="status">${L('Opening your account', 'உங்கள் கணக்கு திறக்கிறது')}</p>`; Auth.ready.then(() => { App.user = Auth.current(); if (App.user && App.user.cls) App.cls = App.user.cls; render(true); }); } else render(true);
 })();

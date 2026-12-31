@@ -15,7 +15,7 @@
       [L('My desk', 'என் மேசை'), menu.slice(0, -1)],
       [L('Play', 'விளையாட்டு'), [['games', title('games'), 'game'], ['games-character', L('My character', 'என் கதாபாத்திரம்'), 'shirt'], ['plus', title('plus'), 'star']]],
       [L('Library', 'நூலகம்'), [['textbooks', 'book'], ['materials', 'note'], ['papers', 'paper'], ['competitive', 'trophy'], ...(u.role === 'teacher' ? [['teachers', 'kit', L('Teaching kit', 'கற்பித்தல் வளங்கள்')]] : [])].map(([k, i, t]) => [k, t || title(k), i])],
-      [L('Account', 'கணக்கு'), [menu[menu.length - 1], ['contact', title('contact'), 'mail']]]
+      [L('Account', 'கணக்கு'), [...(u.admin ? [['admin', title('admin'), 'check']] : []), menu[menu.length - 1], ['contact', title('contact'), 'mail']]]
     ];
   }
   const here = (h, now) => (h === now ? ' aria-current="page"' : '');

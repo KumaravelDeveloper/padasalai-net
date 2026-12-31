@@ -34,7 +34,7 @@
     return d;
   }
   window.Store = {
-    inDays, uid,
+    inDays, uid, empty,
     get(u) {
       if (!u) return empty();
       let d = null;

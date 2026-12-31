@@ -1,0 +1,70 @@
+rules_version = '2';
+// Who may read and change what. This is the real security of the site: the pages only follow it.
+//   users/{uid}      profile. A teacher starts as "waiting" until an owner approves them.
+//   data/{uid}       planner, saved links, class lists, coins. Private to that person.
+//   payments/{ref}   one document per 12-digit UPI reference, so a reference can be used once.
+//   plus/{uid}       until when Padasalai Plus runs. Only an owner can write it.
+//   admins/{uid}     owners. Made by hand in the Firebase console, never by the site.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    function admin() { return request.auth != null && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+    function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    // Keep in step with PLANS in assets/js/pay.js.
+    function price(plan) { return { 'm1': 50, 'm3': 130, 'm12': 450 }[plan]; }
+
+    function profileOk(d) {
+      return d.keys().hasOnly(['role', 'name', 'email', 'status', 'verified', 'consent', 'created', 'cls', 'medium', 'stream', 'classes', 'subject'])
+        && d.keys().hasAll(['role', 'name', 'email', 'status', 'verified', 'created'])
+        && text(d.name, 1, 60)
+        && (d.role == 'student'
+          ? d.consent == true && d.cls in ['primary', '6', '7', '8', '9', '10', '11', '12'] && d.medium in ['tamil', 'english'] && (d.stream == null || text(d.stream, 1, 10))
+          : d.role == 'teacher' && d.classes is list && d.classes.size() >= 1 && d.classes.size() <= 8 && text(d.subject, 0, 40));
+    }
+    match /users/{uid} {
+      allow get: if me(uid) || admin();
+      allow list: if admin();
+      allow create: if me(uid) && profileOk(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status == (request.resource.data.role == 'teacher' ? 'waiting' : 'ok')
+        && request.resource.data.verified == false
+        && request.resource.data.created == request.time;
+      // People change their own details, never their role, approval or email.
+      allow update: if (me(uid) && profileOk(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'email', 'created'])
+          && (request.resource.data.verified == resource.data.verified || (request.resource.data.verified == true && request.auth.token.email_verified == true)))
+        || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status in ['ok', 'waiting', 'refused']);
+      allow delete: if me(uid);
+    }
+
+    function small(d, key, max) { return !(key in d) || (d[key] is list && d[key].size() <= max); }
+    match /data/{uid} {
+      allow get, delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['saved', 'recent', 'plan', 'lists', 'subjects', 'game', 'at'])
+        && request.resource.data.at == request.time
+        && small(request.resource.data, 'saved', 300) && small(request.resource.data, 'recent', 30)
+        && small(request.resource.data, 'plan', 400) && small(request.resource.data, 'lists', 100);
+    }
+
+    match /payments/{ref} {
+      allow get: if admin() || (resource != null && me(resource.data.uid));
+      allow list: if admin() || me(resource.data.uid);
+      // A person can only say "I paid". The price has to be right and the state has to be waiting.
+      allow create: if me(request.resource.data.uid) && ref.matches('^[0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'plan', 'amount', 'state', 'at'])
+        && text(request.resource.data.name, 1, 60) && request.resource.data.email == request.auth.token.email
+        && request.resource.data.plan in ['m1', 'm3', 'm12'] && request.resource.data.amount == price(request.resource.data.plan)
+        && request.resource.data.state == 'waiting' && request.resource.data.at == request.time;
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'checked'])
+        && request.resource.data.state in ['paid', 'refused'] && resource.data.state != 'paid';
+    }
+    match /plus/{uid} {
+      allow get: if me(uid) || admin();
+      allow delete: if me(uid);
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['until', 'plan', 'ref', 'at'])
+        && request.resource.data.until.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$');
+    }
+    match /admins/{uid} { allow get: if me(uid); }
+  }
+}

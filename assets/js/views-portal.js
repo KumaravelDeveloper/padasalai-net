@@ -92,6 +92,10 @@
 
   V.teacher = sub => {
     const u = App.user, d = Store.get(u);
+    if (u.status && u.status !== 'ok' && !u.admin && sub !== 'profile') return `<div class="wrap dash"><section class="block hold"><span class="tile">${icon('clock')}</span><h1 tabindex="-1">${u.status === 'refused' ? L('We could not approve this account', 'இக்கணக்கை அனுமதிக்க இயலவில்லை') : L('We are checking your account', 'உங்கள் கணக்கைச் சரிபார்க்கிறோம்')}</h1>
+      <p>${u.status === 'refused' ? L('If you teach at a school, write to padasalai.net@gmail.com with your school’s name.', 'நீங்கள் பள்ளியில் கற்பிப்பவர் எனில், பள்ளியின் பெயருடன் padasalai.net@gmail.com-க்கு எழுதவும்.') : L('The lesson planner and class lists open once we approve you. The library and games work now.', 'நாங்கள் அனுமதித்ததும் பாடத் திட்டமும் வகுப்புப் பட்டியல்களும் திறக்கும். நூலகமும் விளையாட்டுகளும் இப்போதே செயல்படும்.')}</p>
+      ${u.verified ? '' : `<p>${L(`Also open the email we sent to ${esc(u.email)} and confirm your address.`, `மேலும் ${esc(u.email)}-க்கு அனுப்பிய மின்னஞ்சலைத் திறந்து முகவரியை உறுதிசெய்யவும்.`)}</p>`}
+      <div class="acts"><button class="btn" data-act="recheck">${L('Check again', 'மீண்டும் பார்')}</button>${u.verified ? '' : `<button class="btn line" data-act="resend">${L('Send the email again', 'மின்னஞ்சலை மீண்டும் அனுப்பு')}</button>`}<a class="btn line" href="#materials">${L('Open the library', 'நூலகத்தைத் திற')}</a></div></section></div>`;
     if (sub) return frame('teacher', sub, shared[sub](u, d));
     const open = d.plan.filter(p => !p.done).sort(byDate), next = open.find(p => daysTo(p.date) >= 0);
     return `<div class="wrap dash">
@@ -147,7 +151,7 @@
         <label for="f-name">${L('Name', 'பெயர்')}<input id="f-name" required maxlength="60" value="${esc(u.name)}"></label>${V.profileFields(u.role, u)}
         <button class="btn wide">${L('Save changes', 'மாற்றங்களைச் சேமி')}</button></form>
         <div>${st ? `<form class="form box" data-form="subjects"><h2>${L('My subjects', 'என் பாடங்கள்')}</h2><div class="checks">${PD.subjectsFor(u.cls).map(s => `<label class="tick"><input type="checkbox" name="sub" value="${s.id}"${mine.includes(s.id) ? ' checked' : ''}><span>${T(s.name)}</span></label>`).join('')}</div><button class="btn wide">${L('Save subjects', 'பாடங்களைச் சேமி')}</button></form>` : ''}
-        ${block(L('Account', 'கணக்கு'), `<p>${u.demo ? L('Demo account', 'மாதிரிக் கணக்கு') : esc(u.id)}</p><div class="acts"><button class="btn line" data-act="logout">${icon('out')}${L('Log out', 'வெளியேறு')}</button><button class="btn line danger" data-act="delete" data-armed="">${L('Delete account', 'கணக்கை நீக்கு')}</button></div>`)}</div></div>`;
+        ${block(L('Account', 'கணக்கு'), `<p>${u.demo ? L('Demo account', 'மாதிரிக் கணக்கு') : esc(u.email || u.id)}</p><div class="acts"><button class="btn line" data-act="logout">${icon('out')}${L('Log out', 'வெளியேறு')}</button><button class="btn line danger" data-act="delete" data-armed="">${L('Delete account', 'கணக்கை நீக்கு')}</button></div>`)}</div></div>`;
     }
   };
   V.portalHas = (role, sub) => !sub || MENU[role]().some(m => m[0] === sub);

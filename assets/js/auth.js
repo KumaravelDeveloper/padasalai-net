@@ -4,9 +4,8 @@
    It makes every screen work end to end, but it is NOT real security: nothing is
    checked by a server, and an account made here does not exist on another device.
 
-   To go live, replace `driver` with one that calls your accounts service (Firebase,
-   Supabase or your own API) and set DEVICE_ONLY to false. The rest of the site only
-   uses the methods below, all of which return { ok, user } or { ok:false, code }. */
+   Once config.js holds a Firebase project, cloud.js replaces these methods with ones
+   that use the server. Both sets return { ok, user } or { ok:false, code }. */
 (function () {
   const DEVICE_ONLY = true;
   const ACC = 'padasalai.accounts', SES = 'padasalai.session';
@@ -68,10 +67,10 @@
     },
     remove() {
       const u = this.current(), all = accounts();
-      if (!u) return;
-      delete all[u.id]; write(localStorage, ACC, all); try { localStorage.removeItem('padasalai.data.' + u.id); } catch (e) {} this.signOut();
+      if (!u) return { ok: false };
+      delete all[u.id]; write(localStorage, ACC, all); try { localStorage.removeItem('padasalai.data.' + u.id); } catch (e) {} return this.signOut();
     },
-    signOut() { try { sessionStorage.removeItem(SES); localStorage.removeItem(SES); } catch (e) {} }
+    signOut() { try { sessionStorage.removeItem(SES); localStorage.removeItem(SES); } catch (e) {} return { ok: true }; }
   };
 
   window.Auth = Object.assign(driver, { DEVICE_ONLY, normalise });
